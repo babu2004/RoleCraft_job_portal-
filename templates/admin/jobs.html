@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Manage Job Postings - Admin Control Panel{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-heading">Admin Management</div>
+        <nav class="nav flex-column">
+            <a class="sidebar-nav-link" href="{{ url_for('admin_dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Portal Overview
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('admin_users') }}">
+                <i class="bi bi-people"></i> Manage Users
+            </a>
+            <a class="sidebar-nav-link active" href="{{ url_for('admin_jobs') }}">
+                <i class="bi bi-briefcase"></i> Manage Jobs
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('admin_applications') }}">
+                <i class="bi bi-journal-text"></i> All Applications
+            </a>
+            <hr class="my-3 text-muted">
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
+            </form>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-content">
+        <div class="container-fluid p-0">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Moderate Job Postings</h3>
+                    <p class="text-muted small mb-0">Oversee active job listings across all employers and remove inappropriate postings.</p>
+                </div>
+                <div>
+                    <span class="badge bg-light text-dark border p-2">Total Listings: <strong>{{ jobs|length }}</strong></span>
+                </div>
+            </div>
+
+            <div class="portal-card p-0 overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table portal-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Job ID</th>
+                                <th>Job Title</th>
+                                <th>Employer / Company</th>
+                                <th>Type & Location</th>
+                                <th>Posted Date</th>
+                                <th>Status</th>
+                                <th class="text-end">Moderation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for j in jobs %}
+                                <tr>
+                                    <td>#{{ j.id }}</td>
+                                    <td>
+                                        <a href="{{ url_for('job_details', job_id=j.id) }}" class="fw-bold text-decoration-none text-dark" target="_blank">
+                                            {{ j.job_title }}
+                                        </a>
+                                        {% if j.salary %}<small class="text-muted d-block">{{ j.salary }}</small>{% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-primary"><i class="bi bi-building"></i> {{ j.company_name or 'N/A' }}</div>
+                                        <small class="text-muted">Employer ID #{{ j.employer_id }}</small>
+                                    </td>
+                                    <td>
+                                        <span>{{ j.location }}</span>
+                                        <span class="badge bg-light text-secondary border d-block mt-1" style="width: fit-content;">{{ j.employment_type }}</span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ j.posted_date.strftime('%b %d, %Y') if j.posted_date else 'N/A' }}</small>
+                                    </td>
+                                    <td>
+                                        {% if j.is_active == 1 %}
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary border">Closed</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-1">
+                                            <a href="{{ url_for('job_details', job_id=j.id) }}" class="btn btn-sm btn-outline-custom" target="_blank" title="Preview Listing">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <!-- Remove Inappropriate Job -->
+                                            <form method="POST" action="{{ url_for('admin_delete_job', job_id=j.id) }}" class="confirm-action d-inline" data-confirm="Are you sure you want to permanently delete this job posting?">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove Job">
+                                                    <i class="bi bi-trash"></i> Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

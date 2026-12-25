@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Manage Jobs - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-heading">Employer Portal</div>
+        <nav class="nav flex-column">
+            <a class="sidebar-nav-link" href="{{ url_for('employer_dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Dashboard Overview
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_profile') }}">
+                <i class="bi bi-building"></i> Company Profile
+            </a>
+            <a class="sidebar-nav-link active" href="{{ url_for('employer_jobs') }}">
+                <i class="bi bi-list-task"></i> Manage Jobs
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_post_job') }}">
+                <i class="bi bi-plus-circle"></i> Post New Job
+            </a>
+            <hr class="my-3 text-muted">
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
+            </form>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-content">
+        <div class="container-fluid p-0">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">My Posted Jobs</h3>
+                    <p class="text-muted small mb-0">Monitor active postings, view candidate applicants, and manage recruitment.</p>
+                </div>
+                <a href="{{ url_for('employer_post_job') }}" class="btn btn-primary-custom btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i> Post New Job
+                </a>
+            </div>
+
+            <div class="portal-card p-0 overflow-hidden">
+                {% if jobs %}
+                    <div class="table-responsive">
+                        <table class="table portal-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Job Title</th>
+                                    <th>Type & Location</th>
+                                    <th>Posted Date</th>
+                                    <th>Applicants</th>
+                                    <th>Visibility</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for job in jobs %}
+                                    <tr>
+                                        <td>
+                                            <a href="{{ url_for('job_details', job_id=job.id) }}" class="fw-bold text-decoration-none text-dark">
+                                                {{ job.job_title }}
+                                            </a>
+                                            {% if job.salary %}<small class="text-muted d-block">{{ job.salary }}</small>{% endif %}
+                                        </td>
+                                        <td>
+                                            <span>{{ job.location }}</span>
+                                            <span class="badge bg-light text-primary border d-block mt-1" style="width: fit-content;">{{ job.employment_type }}</span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">{{ job.posted_date.strftime('%b %d, %Y') if job.posted_date else 'Recently' }}</small>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('employer_job_applicants', job_id=job.id) }}" class="btn btn-sm btn-outline-custom">
+                                                <i class="bi bi-people-fill text-primary me-1"></i>
+                                                <strong>{{ job.applicant_count }}</strong> Applicant{{ 's' if job.applicant_count != 1 else '' }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            {% if job.is_active == 1 %}
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary-subtle text-secondary border">Closed</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-inline-flex gap-1">
+                                                <a href="{{ url_for('employer_job_applicants', job_id=job.id) }}" class="btn btn-sm btn-teal-custom" title="View Applicants">
+                                                    <i class="bi bi-people"></i>
+                                                </a>
+                                                <a href="{{ url_for('employer_edit_job', job_id=job.id) }}" class="btn btn-sm btn-outline-custom" title="Edit Job">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <form method="POST" action="{{ url_for('employer_delete_job', job_id=job.id) }}" class="confirm-action d-inline" data-confirm="Are you sure you want to permanently delete this job posting? All related candidate applications will also be removed.">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Job">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon"><i class="bi bi-briefcase"></i></div>
+                        <h5>No Jobs Posted Yet</h5>
+                        <p class="text-muted">Start creating job listings to reach qualified candidates.</p>
+                        <a href="{{ url_for('employer_post_job') }}" class="btn btn-primary-custom btn-sm">
+                            <i class="bi bi-plus-lg me-1"></i> Create First Job Opening
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

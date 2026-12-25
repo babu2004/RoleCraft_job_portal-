@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}Job Seeker Dashboard - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-heading">Candidate Portal</div>
+        <nav class="nav flex-column">
+            <a class="sidebar-nav-link active" href="{{ url_for('jobseeker_dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Dashboard Overview
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('jobseeker_profile') }}">
+                <i class="bi bi-person-circle"></i> My Profile
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('jobseeker_applications') }}">
+                <i class="bi bi-journal-check"></i> My Applications
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('jobs') }}">
+                <i class="bi bi-search"></i> Browse Jobs
+            </a>
+            <hr class="my-3 text-muted">
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
+            </form>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-content">
+        <div class="container-fluid p-0">
+            <!-- Welcome Header -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Welcome back, {{ user.name }}!</h3>
+                    <p class="text-muted small mb-0">Here is your job application status and recent opportunities.</p>
+                </div>
+                <div class="mt-2 mt-md-0 d-flex gap-2">
+                    <a href="{{ url_for('jobseeker_profile') }}" class="btn btn-outline-custom btn-sm">
+                        <i class="bi bi-pencil-square me-1"></i> Edit Profile
+                    </a>
+                    <a href="{{ url_for('jobs') }}" class="btn btn-primary-custom btn-sm">
+                        <i class="bi bi-search me-1"></i> Find Jobs
+                    </a>
+                </div>
+            </div>
+
+            <!-- Profile Completion Progress Card -->
+            <div class="portal-card mb-4 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold text-dark"><i class="bi bi-person-check text-primary me-1"></i> Profile Completion</span>
+                    <span class="fw-bold" style="color: var(--teal);">{{ profile_completion }}% Completed</span>
+                </div>
+                <div class="progress" style="height: 10px; background-color: #E2E8F0;">
+                    <div class="progress-bar" role="progressbar" style="width: {{ profile_completion }}%; background-color: var(--teal);" aria-valuenow="{{ profile_completion }}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                {% if profile_completion < 100 %}
+                    <p class="small text-muted mt-2 mb-0">
+                        <i class="bi bi-info-circle me-1"></i> Complete your phone, skills, experience and upload a resume to reach 100% and impress employers!
+                    </p>
+                {% else %}
+                    <p class="small text-success mt-2 mb-0">
+                        <i class="bi bi-check-circle me-1"></i> Excellent! Your profile is complete and ready for applications.
+                    </p>
+                {% endif %}
+            </div>
+
+            <!-- Application Metric Stat Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-blue">
+                            <i class="bi bi-send-check"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small d-block">Total Applied</span>
+                            <h4 class="fw-bold mb-0">{{ total_applications }}</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-orange">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small d-block">Pending Review</span>
+                            <h4 class="fw-bold mb-0">{{ pending_count }}</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-teal">
+                            <i class="bi bi-trophy"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small d-block">Shortlisted</span>
+                            <h4 class="fw-bold mb-0">{{ shortlisted_count }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Recent Applications -->
+                <div class="col-lg-6">
+                    <div class="portal-card h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">My Recent Applications</h5>
+                            <a href="{{ url_for('jobseeker_applications') }}" class="small text-decoration-none">View All</a>
+                        </div>
+                        {% if recent_applications %}
+                            <div class="list-group list-group-flush">
+                                {% for app in recent_applications %}
+                                    <div class="list-group-item px-0 py-3 border-bottom">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <h6 class="fw-bold mb-1">{{ app.job_title }}</h6>
+                                                <span class="small text-muted d-block"><i class="bi bi-building"></i> {{ app.company_name }}</span>
+                                                <small class="text-muted"><i class="bi bi-calendar"></i> {{ app.applied_date.strftime('%b %d, %Y') }}</small>
+                                            </div>
+                                            <div>
+                                                <span class="status-badge status-{{ app.status.lower() }}">
+                                                    {{ app.status }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state py-4">
+                                <i class="bi bi-inbox fs-3 text-muted"></i>
+                                <p class="text-muted small mt-2 mb-0">No job applications submitted yet.</p>
+                                <a href="{{ url_for('jobs') }}" class="btn btn-sm btn-primary-custom mt-3">Start Applying</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Recommended / Fresh Jobs -->
+                <div class="col-lg-6">
+                    <div class="portal-card h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Recent Job Matches</h5>
+                            <a href="{{ url_for('jobs') }}" class="small text-decoration-none">Explore More</a>
+                        </div>
+                        {% if recent_jobs %}
+                            <div class="list-group list-group-flush">
+                                {% for job in recent_jobs %}
+                                    <div class="list-group-item px-0 py-3 border-bottom">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <h6 class="fw-bold mb-1">{{ job.job_title }}</h6>
+                                                <p class="small text-muted mb-1"><i class="bi bi-building"></i> {{ job.company_name }} &bull; <i class="bi bi-geo-alt"></i> {{ job.location }}</p>
+                                                <div>
+                                                    <span class="badge bg-light text-primary border">{{ job.employment_type }}</span>
+                                                    {% if job.salary %}<span class="badge bg-light text-success border">{{ job.salary }}</span>{% endif %}
+                                                </div>
+                                            </div>
+                                            <a href="{{ url_for('job_details', job_id=job.id) }}" class="btn btn-sm btn-outline-custom">View</a>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state py-4">
+                                <i class="bi bi-briefcase fs-3 text-muted"></i>
+                                <p class="text-muted small mt-2 mb-0">No open jobs currently posted.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

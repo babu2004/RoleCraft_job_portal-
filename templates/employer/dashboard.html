@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block title %}Employer Dashboard - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-heading">Employer Portal</div>
+        <nav class="nav flex-column">
+            <a class="sidebar-nav-link active" href="{{ url_for('employer_dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Dashboard Overview
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_profile') }}">
+                <i class="bi bi-building"></i> Company Profile
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_jobs') }}">
+                <i class="bi bi-list-task"></i> Manage Jobs
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_post_job') }}">
+                <i class="bi bi-plus-circle"></i> Post New Job
+            </a>
+            <hr class="my-3 text-muted">
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
+            </form>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-content">
+        <div class="container-fluid p-0">
+            <!-- Header -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Welcome, {{ user.name }}</h3>
+                    <p class="text-muted small mb-0">
+                        {% if company and company.company_name %}
+                            Managing recruitment operations for <strong>{{ company.company_name }}</strong>.
+                        {% else %}
+                            Please complete your company profile to start posting job openings.
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="d-flex gap-2 mt-2 mt-md-0">
+                    <a href="{{ url_for('employer_profile') }}" class="btn btn-outline-custom btn-sm">
+                        <i class="bi bi-building me-1"></i> Company Profile
+                    </a>
+                    <a href="{{ url_for('employer_post_job') }}" class="btn btn-primary-custom btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i> Post New Job
+                    </a>
+                </div>
+            </div>
+
+            <!-- Stats Overview Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-blue">
+                            <i class="bi bi-briefcase"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small d-block">Total Jobs</span>
+                            <h4 class="fw-bold mb-0">{{ total_jobs }}</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-teal">
+                            <i class="bi bi-check2-circle"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small d-block">Active Postings</span>
+                            <h4 class="fw-bold mb-0">{{ active_jobs }}</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-orange">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small d-block">Total Applicants</span>
+                            <h4 class="fw-bold mb-0">{{ total_applications }}</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-purple">
+                            <i class="bi bi-trophy"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small d-block">Shortlisted</span>
+                            <h4 class="fw-bold mb-0">{{ shortlisted_count }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Applicants -->
+            <div class="portal-card mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Recent Candidate Applications</h5>
+                    <a href="{{ url_for('employer_jobs') }}" class="small text-decoration-none">Manage Jobs & Applicants</a>
+                </div>
+                {% if recent_applicants %}
+                    <div class="table-responsive">
+                        <table class="table portal-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Candidate Name</th>
+                                    <th>Applied For</th>
+                                    <th>Applied Date</th>
+                                    <th>Status</th>
+                                    <th>Resume</th>
+                                    <th class="text-end">Manage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for app in recent_applicants %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold text-dark">{{ app.candidate_name }}</div>
+                                            <small class="text-muted">{{ app.candidate_email }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="fw-semibold text-primary">{{ app.job_title }}</span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">{{ app.applied_date.strftime('%b %d, %Y') }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="status-badge status-{{ app.status.lower() }}">{{ app.status }}</span>
+                                        </td>
+                                        <td>
+                                            {% if app.resume_path %}
+                                                <a href="{{ url_for('download_resume', filename=app.resume_path) }}" class="btn btn-sm btn-outline-custom py-1" target="_blank">
+                                                    <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
+                                                </a>
+                                            {% else %}
+                                                <span class="text-muted small">None</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            <a href="{{ url_for('employer_job_applicants', job_id=app.job_id) }}" class="btn btn-sm btn-outline-custom">
+                                                Review
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state py-4">
+                        <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+                        <h5>No Applications Received Yet</h5>
+                        <p class="text-muted small">Once job seekers apply for your postings, their profiles and resumes will appear here.</p>
+                        <a href="{{ url_for('employer_post_job') }}" class="btn btn-primary-custom btn-sm">Post a New Job Opening</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

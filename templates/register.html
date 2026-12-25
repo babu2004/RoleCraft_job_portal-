@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Create Account - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="portal-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="stat-icon stat-icon-blue mx-auto mb-2">
+                        <i class="bi bi-person-plus-fill fs-3"></i>
+                    </div>
+                    <h4 class="fw-bold mb-1">Create an Account</h4>
+                    <p class="text-muted small">Join as a Job Seeker looking for employment or an Employer seeking talent</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('register') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <!-- Role Selection -->
+                    <label class="form-label mb-2">Select Your Role</label>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <label class="portal-card p-3 d-block text-center cursor-pointer role-select-card border-primary bg-light" style="cursor: pointer;">
+                                <input type="radio" name="role" value="job_seeker" class="form-check-input mb-2" checked>
+                                <div class="fw-bold text-dark"><i class="bi bi-person-bounding-box text-primary fs-4 d-block mb-1"></i> Job Seeker</div>
+                                <div class="small text-muted" style="font-size: 0.8rem;">Browse & apply to jobs</div>
+                            </label>
+                        </div>
+                        <div class="col-6">
+                            <label class="portal-card p-3 d-block text-center cursor-pointer role-select-card" style="cursor: pointer;">
+                                <input type="radio" name="role" value="employer" class="form-check-input mb-2">
+                                <div class="fw-bold text-dark"><i class="bi bi-building text-primary fs-4 d-block mb-1"></i> Employer</div>
+                                <div class="small text-muted" style="font-size: 0.8rem;">Post jobs & hire candidates</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Full Name / Contact Person</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-person"></i></span>
+                            <input type="text" class="form-control border-start-0" id="name" name="name" placeholder="John Doe" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-envelope"></i></span>
+                            <input type="email" class="form-control border-start-0" id="email" name="email" placeholder="name@example.com" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-lock"></i></span>
+                                <input type="password" class="form-control border-start-0" id="password" name="password" placeholder="Min 6 characters" required minlength="6">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="confirm_password" class="form-label">Confirm Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-shield-check"></i></span>
+                                <input type="password" class="form-control border-start-0" id="confirm_password" name="confirm_password" placeholder="Confirm password" required minlength="6">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 py-2 mt-3">
+                        <i class="bi bi-check2-circle me-1"></i> Create Account
+                    </button>
+                </form>
+
+                <div class="text-center mt-4 pt-2 border-top">
+                    <p class="small text-muted mb-0">Already registered? <a href="{{ url_for('login') }}" class="text-primary fw-semibold text-decoration-none">Sign In</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

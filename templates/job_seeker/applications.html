@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}My Applications - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-heading">Candidate Portal</div>
+        <nav class="nav flex-column">
+            <a class="sidebar-nav-link" href="{{ url_for('jobseeker_dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Dashboard Overview
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('jobseeker_profile') }}">
+                <i class="bi bi-person-circle"></i> My Profile
+            </a>
+            <a class="sidebar-nav-link active" href="{{ url_for('jobseeker_applications') }}">
+                <i class="bi bi-journal-check"></i> My Applications
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('jobs') }}">
+                <i class="bi bi-search"></i> Browse Jobs
+            </a>
+            <hr class="my-3 text-muted">
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
+            </form>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-content">
+        <div class="container-fluid p-0">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Track Applications</h3>
+                    <p class="text-muted small mb-0">Live status of your submitted job applications. Status is updated directly by employers.</p>
+                </div>
+                <a href="{{ url_for('jobs') }}" class="btn btn-primary-custom btn-sm">
+                    <i class="bi bi-search me-1"></i> Browse More Jobs
+                </a>
+            </div>
+
+            <div class="portal-card p-0 overflow-hidden">
+                {% if applications %}
+                    <div class="table-responsive">
+                        <table class="table portal-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Job Title</th>
+                                    <th>Company</th>
+                                    <th>Location & Type</th>
+                                    <th>Applied Date</th>
+                                    <th>Submitted Resume</th>
+                                    <th>Current Status</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for app in applications %}
+                                    <tr>
+                                        <td>
+                                            <a href="{{ url_for('job_details', job_id=app.job_id) }}" class="fw-bold text-decoration-none text-dark">
+                                                {{ app.job_title }}
+                                            </a>
+                                            {% if app.salary %}<span class="small text-muted d-block">{{ app.salary }}</span>{% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="fw-semibold text-primary"><i class="bi bi-building"></i> {{ app.company_name }}</span>
+                                            {% if app.website %}
+                                                <a href="{{ app.website }}" target="_blank" class="small text-muted d-block text-truncate" style="max-width: 150px;">{{ app.website }}</a>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="d-block">{{ app.location }}</span>
+                                            <span class="badge bg-light text-secondary border">{{ app.employment_type }}</span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">{{ app.applied_date.strftime('%b %d, %Y') }}</small>
+                                        </td>
+                                        <td>
+                                            {% if app.resume_path %}
+                                                <a href="{{ url_for('download_resume', filename=app.resume_path) }}" class="btn btn-sm btn-outline-custom py-1" target="_blank">
+                                                    <i class="bi bi-file-earmark-pdf text-danger"></i> View
+                                                </a>
+                                            {% else %}
+                                                <span class="text-muted small">None</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="status-badge status-{{ app.status.lower() }}">
+                                                {% if app.status == 'Pending' %}
+                                                    <i class="bi bi-clock-history"></i>
+                                                {% elif app.status == 'Shortlisted' %}
+                                                    <i class="bi bi-trophy-fill"></i>
+                                                {% elif app.status == 'Selected' %}
+                                                    <i class="bi bi-check-circle-fill"></i>
+                                                {% elif app.status == 'Rejected' %}
+                                                    <i class="bi bi-x-circle-fill"></i>
+                                                {% endif %}
+                                                {{ app.status }}
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a href="{{ url_for('job_details', job_id=app.job_id) }}" class="btn btn-sm btn-outline-custom">
+                                                Job Info
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon"><i class="bi bi-folder-x"></i></div>
+                        <h5>No Job Applications Found</h5>
+                        <p class="text-muted">You have not submitted applications to any job postings yet.</p>
+                        <a href="{{ url_for('jobs') }}" class="btn btn-primary-custom btn-sm">
+                            <i class="bi bi-search me-1"></i> Browse Open Positions
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

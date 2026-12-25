@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Company Profile - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-heading">Employer Portal</div>
+        <nav class="nav flex-column">
+            <a class="sidebar-nav-link" href="{{ url_for('employer_dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Dashboard Overview
+            </a>
+            <a class="sidebar-nav-link active" href="{{ url_for('employer_profile') }}">
+                <i class="bi bi-building"></i> Company Profile
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_jobs') }}">
+                <i class="bi bi-list-task"></i> Manage Jobs
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_post_job') }}">
+                <i class="bi bi-plus-circle"></i> Post New Job
+            </a>
+            <hr class="my-3 text-muted">
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
+            </form>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-content">
+        <div class="container-fluid p-0">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Company Profile</h3>
+                    <p class="text-muted small mb-0">Provide details about your organisation to build trust with candidates.</p>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="portal-card">
+                        <form method="POST" action="{{ url_for('employer_profile') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-3">
+                                <label for="company_name" class="form-label">Company Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="company_name" name="company_name" value="{{ company.company_name if company else '' }}" placeholder="Acme Technologies Ltd." required>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="industry" class="form-label">Industry Sector</label>
+                                    <input type="text" class="form-control" id="industry" name="industry" value="{{ company.industry if company else '' }}" placeholder="e.g. Information Technology, Healthcare">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="location" class="form-label">Headquarters / Location</label>
+                                    <input type="text" class="form-control" id="location" name="location" value="{{ company.location if company else '' }}" placeholder="e.g. Bangalore, India / Remote">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="website" class="form-label">Company Website URL</label>
+                                <input type="url" class="form-control" id="website" name="website" value="{{ company.website if company else '' }}" placeholder="https://example.com">
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="description" class="form-label">About the Company / Description</label>
+                                <textarea class="form-control" id="description" name="description" rows="5" placeholder="Share your company mission, work culture, team size, and benefits...">{{ company.description if company else '' }}</textarea>
+                            </div>
+
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="{{ url_for('employer_dashboard') }}" class="btn btn-outline-custom">Cancel</a>
+                                <button type="submit" class="btn btn-primary-custom px-4">
+                                    <i class="bi bi-check-lg me-1"></i> Save Company Profile
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="portal-card">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-info-circle text-primary me-1"></i> Why Company Details Matter</h6>
+                        <p class="small text-muted mb-2">
+                            Jobs posted under complete profiles receive significantly higher application rates. Candidates look for:
+                        </p>
+                        <ul class="small text-muted ps-3 mb-0" style="line-height: 1.8;">
+                            <li>A clear, recognizable company name.</li>
+                            <li>Official corporate website URL.</li>
+                            <li>Honest overview of team goals and technology culture.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

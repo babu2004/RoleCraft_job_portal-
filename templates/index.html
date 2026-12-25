@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block title %}Smart Job Search and Recruitment Portal - Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section text-center">
+    <div class="container">
+        <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-2 rounded-pill mb-3">
+            <i class="bi bi-stars"></i> Connecting Talent with Opportunity
+        </span>
+        <h1 class="hero-title mb-3">Find Your Dream Job</h1>
+        <p class="hero-subtitle">
+            Explore thousands of active job opportunities from verified employers or hire top talent directly with real-time application tracking.
+        </p>
+
+        <!-- Search Form -->
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <form action="{{ url_for('jobs') }}" method="GET" class="search-box-card">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-5">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-0 text-muted"><i class="bi bi-search"></i></span>
+                                <input type="text" name="keyword" class="form-control border-0 shadow-none" placeholder="Job title, skills, or company name...">
+                            </div>
+                        </div>
+                        <div class="col-md-4 border-start-md">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-0 text-muted"><i class="bi bi-geo-alt"></i></span>
+                                <input type="text" name="location" class="form-control border-0 shadow-none" placeholder="City or location...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary-custom w-100 py-2">
+                                <i class="bi bi-search me-1"></i> Search Jobs
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Popular Skills / Categories -->
+<section class="py-4 border-bottom bg-white">
+    <div class="container text-center">
+        <span class="small text-muted fw-semibold me-2">Popular Categories:</span>
+        <a href="{{ url_for('jobs', keyword='Python') }}" class="badge-tag text-decoration-none">Python</a>
+        <a href="{{ url_for('jobs', keyword='Web Development') }}" class="badge-tag text-decoration-none">Web Development</a>
+        <a href="{{ url_for('jobs', keyword='Data Science') }}" class="badge-tag text-decoration-none">Data Science</a>
+        <a href="{{ url_for('jobs', keyword='SQL') }}" class="badge-tag text-decoration-none">SQL & Databases</a>
+        <a href="{{ url_for('jobs', keyword='Software') }}" class="badge-tag text-decoration-none">Software Engineering</a>
+        <a href="{{ url_for('jobs', keyword='Design') }}" class="badge-tag text-decoration-none">UI/UX Design</a>
+        <a href="{{ url_for('jobs', keyword='Internship') }}" class="badge-tag text-decoration-none">Internships</a>
+    </div>
+</section>
+
+<!-- Latest Active Jobs -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">Latest Active Job Openings</h3>
+                <p class="text-muted small mb-0">Explore the freshest positions posted by verified employers.</p>
+            </div>
+            <a href="{{ url_for('jobs') }}" class="btn btn-outline-custom">
+                View All Jobs <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            {% if latest_jobs %}
+                {% for job in latest_jobs %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="job-item-card h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="badge bg-light text-primary border">{{ job.employment_type }}</span>
+                                    {% if job.is_external %}<span class="badge bg-light text-secondary border">{{ job.source }}</span>{% endif %}
+                                    <small class="text-muted"><i class="bi bi-clock"></i> {{ job.posted_date.strftime('%d %b %Y') if job.posted_date else 'Recently' }}</small>
+                                </div>
+                                <h5 class="fw-bold mb-1 text-truncate">{{ job.job_title }}</h5>
+                                <p class="text-primary fw-semibold small mb-2"><i class="bi bi-building"></i> {{ job.company_name or 'Hiring Company' }}</p>
+                                <p class="text-muted small mb-3 text-truncate-2">
+                                    <i class="bi bi-geo-alt me-1"></i> {{ job.location }} 
+                                    {% if job.salary %} &bull; <i class="bi bi-cash-stack ms-1"></i> {{ job.salary }}{% endif %}
+                                </p>
+                                <div class="mb-3">
+                                    {% for skill in job.required_skills.split(',')[:3] %}
+                                        <span class="badge-tag">{{ skill.strip() }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+                                <span class="small text-muted">{{ job.qualification or 'Any Graduate' }}</span>
+                                {% if job.is_external %}
+                                    <a href="{{ job.original_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-custom">
+                                        Apply at {{ job.source }} <i class="bi bi-box-arrow-up-right"></i>
+                                    </a>
+                                {% else %}
+                                    <a href="{{ url_for('job_details', job_id=job.id) }}" class="btn btn-sm btn-outline-custom">
+                                        Details <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12">
+                    <div class="empty-state">
+                        <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                        <h5>No Job Postings Yet</h5>
+                        <p class="text-muted">Employers are currently preparing exciting new opportunities. Check back shortly!</p>
+                        <a href="{{ url_for('register') }}" class="btn btn-primary-custom btn-sm">Are you an Employer? Post a Job</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- How the Portal Works Section -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h3 class="fw-bold mb-2">How the Portal Works</h3>
+            <p class="text-muted">A clear, structured workflow designed for candidates and hiring managers.</p>
+        </div>
+
+        <div class="row g-4 text-center">
+            <div class="col-md-4">
+                <div class="portal-card h-100 p-4">
+                    <div class="stat-icon stat-icon-blue mx-auto mb-3">
+                        <i class="bi bi-person-badge fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">1. Build Your Profile</h5>
+                    <p class="text-muted small mb-0">
+                        Create an account as a Job Seeker, fill out your qualifications, experience, skills and upload your resume in PDF format.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="portal-card h-100 p-4">
+                    <div class="stat-icon stat-icon-teal mx-auto mb-3">
+                        <i class="bi bi-send-check fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">2. Search & Apply</h5>
+                    <p class="text-muted small mb-0">
+                        Search listings by keyword, role and location. Submit applications with a single click and prevent duplicate entries.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="portal-card h-100 p-4">
+                    <div class="stat-icon stat-icon-orange mx-auto mb-3">
+                        <i class="bi bi-graph-up-arrow fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">3. Track & Recruit</h5>
+                    <p class="text-muted small mb-0">
+                        Employers evaluate applications and shortlist candidates in real-time while candidates track live recruitment progress.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

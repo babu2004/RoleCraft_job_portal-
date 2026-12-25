@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Server Error (500) - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center my-auto">
+    <div class="portal-card mx-auto p-5" style="max-width: 550px;">
+        <div class="mb-4 text-danger">
+            <i class="bi bi-exclamation-octagon-fill" style="font-size: 4rem;"></i>
+        </div>
+        <h2 class="fw-bold mb-2">500 - Internal Server Error</h2>
+        <p class="text-muted mb-4">
+            Something unexpected occurred on our server while processing your request. Please try again shortly.
+        </p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('index') }}" class="btn btn-primary-custom">
+                <i class="bi bi-arrow-clockwise me-1"></i> Return Home
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

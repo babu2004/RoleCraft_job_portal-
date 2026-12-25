@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Applicants for {{ job.job_title }} - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-heading">Employer Portal</div>
+        <nav class="nav flex-column">
+            <a class="sidebar-nav-link" href="{{ url_for('employer_dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Dashboard Overview
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_profile') }}">
+                <i class="bi bi-building"></i> Company Profile
+            </a>
+            <a class="sidebar-nav-link active" href="{{ url_for('employer_jobs') }}">
+                <i class="bi bi-list-task"></i> Manage Jobs
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_post_job') }}">
+                <i class="bi bi-plus-circle"></i> Post New Job
+            </a>
+            <hr class="my-3 text-muted">
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
+            </form>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-content">
+        <div class="container-fluid p-0">
+            <!-- Breadcrumb Navigation -->
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('employer_jobs') }}" class="text-decoration-none">Manage Jobs</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Applicants</li>
+                </ol>
+            </nav>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Applicants: {{ job.job_title }}</h3>
+                    <p class="text-muted small mb-0">Review profiles, download candidate PDF resumes, and update recruitment status.</p>
+                </div>
+                <div class="mt-2 mt-md-0">
+                    <span class="badge bg-light text-primary border p-2">
+                        <i class="bi bi-people-fill me-1"></i> Total Applicants: <strong>{{ applicants|length }}</strong>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Applicants List -->
+            {% if applicants %}
+                <div class="row g-4">
+                    {% for app in applicants %}
+                        <div class="col-12">
+                            <div class="portal-card">
+                                <div class="row align-items-center">
+                                    <!-- Candidate Info Column -->
+                                    <div class="col-lg-6">
+                                        <div class="d-flex align-items-start gap-3">
+                                            <div class="stat-icon stat-icon-blue flex-shrink-0">
+                                                <i class="bi bi-person-circle fs-3"></i>
+                                            </div>
+                                            <div>
+                                                <h5 class="fw-bold mb-1">{{ app.candidate_name }}</h5>
+                                                <p class="small text-muted mb-1">
+                                                    <i class="bi bi-envelope"></i> {{ app.candidate_email }} 
+                                                    {% if app.phone %}&bull; <i class="bi bi-telephone"></i> {{ app.phone }}{% endif %}
+                                                </p>
+                                                {% if app.education %}
+                                                    <p class="small text-muted mb-1">
+                                                        <i class="bi bi-mortarboard"></i> <strong>Education:</strong> {{ app.education }}
+                                                    </p>
+                                                {% endif %}
+                                                {% if app.skills %}
+                                                    <div class="mt-2">
+                                                        {% for s in app.skills.split(',') %}
+                                                            <span class="badge-tag">{{ s.strip() }}</span>
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                                {% if app.experience %}
+                                                    <div class="small text-muted mt-2 p-2 bg-light rounded" style="white-space: pre-line;">
+                                                        <strong>Experience Summary:</strong><br>{{ app.experience }}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Resume & Dates Column -->
+                                    <div class="col-lg-3 my-3 my-lg-0">
+                                        <div class="small text-muted mb-2">
+                                            <i class="bi bi-calendar3"></i> <strong>Applied On:</strong> {{ app.applied_date.strftime('%B %d, %Y') }}
+                                        </div>
+                                        <div>
+                                            {% if app.resume_path %}
+                                                <a href="{{ url_for('download_resume', filename=app.resume_path) }}" class="btn btn-sm btn-outline-custom w-100 py-2" target="_blank">
+                                                    <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> Download Résumé (PDF)
+                                                </a>
+                                            {% else %}
+                                                <span class="text-muted small">No Resume Attached</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <!-- Status Update Form Column -->
+                                    <div class="col-lg-3 border-start-lg">
+                                        <label class="form-label small text-muted">Recruitment Status</label>
+                                        <form method="POST" action="{{ url_for('update_application_status', app_id=app.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div class="mb-2">
+                                                <select name="status" class="form-select form-select-sm">
+                                                    <option value="Pending" {% if app.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                                    <option value="Shortlisted" {% if app.status == 'Shortlisted' %}selected{% endif %}>Shortlisted</option>
+                                                    <option value="Rejected" {% if app.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                                                    <option value="Selected" {% if app.status == 'Selected' %}selected{% endif %}>Selected</option>
+                                                </select>
+                                            </div>
+                                            <button type="submit" class="btn btn-teal-custom btn-sm w-100">
+                                                <i class="bi bi-arrow-repeat me-1"></i> Update Status
+                                            </button>
+                                        </form>
+                                        <div class="mt-2 text-center">
+                                            <span class="status-badge status-{{ app.status.lower() }}">
+                                                Current: {{ app.status }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="portal-card">
+                    <div class="empty-state">
+                        <div class="empty-state-icon"><i class="bi bi-person-x"></i></div>
+                        <h5>No Applicants Yet</h5>
+                        <p class="text-muted">No candidates have applied for this position yet. Check back soon!</p>
+                        <a href="{{ url_for('employer_jobs') }}" class="btn btn-outline-custom btn-sm">&larr; Return to Jobs</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}

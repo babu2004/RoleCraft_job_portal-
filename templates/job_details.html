@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}{{ job.job_title }} - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('jobs') }}" class="text-decoration-none">Jobs</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ job.job_title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Job Details Main Column -->
+        <div class="col-lg-8">
+            <div class="portal-card mb-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <span class="badge bg-light text-primary border mb-2">{{ job.employment_type }}</span>
+                        <h3 class="fw-bold mb-1">{{ job.job_title }}</h3>
+                        <h6 class="text-primary fw-semibold mb-2"><i class="bi bi-building"></i> {{ job.company_name }}</h6>
+                    </div>
+                    {% if job.is_active == 1 %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                            <i class="bi bi-check-circle"></i> Active
+                        </span>
+                    {% else %}
+                        <span class="badge bg-secondary-subtle text-secondary border px-3 py-2">
+                            Closed
+                        </span>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex flex-wrap gap-4 text-muted small py-3 border-top border-bottom my-3">
+                    <div><i class="bi bi-geo-alt text-primary"></i> <strong>Location:</strong> {{ job.location }}</div>
+                    {% if job.salary %}
+                        <div><i class="bi bi-cash-stack text-success"></i> <strong>Salary:</strong> {{ job.salary }}</div>
+                    {% endif %}
+                    <div><i class="bi bi-mortarboard text-secondary"></i> <strong>Qualification:</strong> {{ job.qualification or 'Any' }}</div>
+                    <div><i class="bi bi-calendar3 text-muted"></i> <strong>Posted:</strong> {{ job.posted_date.strftime('%B %d, %Y') if job.posted_date else 'Recently' }}</div>
+                </div>
+
+                <div class="mb-4">
+                    <h5 class="fw-bold mb-3">Job Description</h5>
+                    <div class="text-dark" style="white-space: pre-line; line-height: 1.6;">
+                        {{ job.job_description }}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h5 class="fw-bold mb-3">Required Skills</h5>
+                    <div>
+                        {% for skill in job.required_skills.split(',') %}
+                            <span class="badge-tag fs-6 py-2 px-3">{{ skill.strip() }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Application Action Block -->
+                <div class="pt-4 border-top">
+                    {% if not session.get('user_id') %}
+                        <!-- Visitor Not Logged In -->
+                        <div class="alert alert-info d-flex align-items-center justify-content-between">
+                            <div>
+                                <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                                <strong>Interested in this role?</strong> Please log in as a Job Seeker to submit your application.
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('login') }}" class="btn btn-sm btn-primary-custom">Login</a>
+                                <a href="{{ url_for('register') }}" class="btn btn-sm btn-outline-custom">Register</a>
+                            </div>
+                        </div>
+                    {% elif session.get('role') != 'job_seeker' %}
+                        <!-- Employer or Admin Logged In -->
+                        <div class="alert alert-secondary">
+                            <i class="bi bi-shield-exclamation me-2"></i>
+                            You are logged in as an <strong>{{ session.get('role') | replace('_', ' ') | title }}</strong>. Only job seeker accounts can submit job applications.
+                        </div>
+                    {% else %}
+                        <!-- Job Seeker Logged In -->
+                        {% if has_applied %}
+                            <div class="alert alert-success d-flex align-items-center">
+                                <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                                <div>
+                                    You have already applied for this position! Status: 
+                                    <span class="fw-bold">{{ application_status }}</span>. 
+                                    <a href="{{ url_for('jobseeker_applications') }}" class="fw-semibold text-decoration-none ms-2">View My Applications &rarr;</a>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="portal-card bg-light border p-4">
+                                <h5 class="fw-bold mb-2"><i class="bi bi-send text-primary"></i> Apply for this Position</h5>
+                                <p class="text-muted small mb-3">
+                                    {% if user_profile and user_profile.resume_path %}
+                                        Your saved resume (<code>{{ user_profile.resume_path }}</code>) will be submitted, or you can attach a new PDF below.
+                                    {% else %}
+                                        Please attach your resume in PDF format (maximum 5 MB) to submit your application.
+                                    {% endif %}
+                                </p>
+                                
+                                <form action="{{ url_for('apply_job', job_id=job.id) }}" method="POST" enctype="multipart/form-data">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="mb-3">
+                                        <label for="resume" class="form-label">Attach Resume (PDF only)</label>
+                                        <input type="file" class="form-control" id="resume" name="resume" accept=".pdf" {% if not user_profile or not user_profile.resume_path %}required{% endif %}>
+                                        <small class="text-muted">Max file size 5MB. Only valid PDF files accepted.</small>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary-custom px-4 py-2">
+                                        <i class="bi bi-file-earmark-check me-1"></i> Submit Application Now
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Company Sidebar Column -->
+        <div class="col-lg-4">
+            <div class="portal-card mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-building text-primary"></i> About the Employer</h5>
+                <h6 class="fw-bold text-dark">{{ job.company_name }}</h6>
+                {% if job.industry %}
+                    <p class="small text-muted mb-2"><i class="bi bi-tag"></i> <strong>Industry:</strong> {{ job.industry }}</p>
+                {% endif %}
+                {% if job.company_location %}
+                    <p class="small text-muted mb-2"><i class="bi bi-geo-alt"></i> <strong>Headquarters:</strong> {{ job.company_location }}</p>
+                {% endif %}
+                {% if job.website %}
+                    <p class="small text-muted mb-3"><i class="bi bi-globe"></i> <strong>Website:</strong> <a href="{{ job.website }}" target="_blank" rel="noopener noreferrer">{{ job.website }}</a></p>
+                {% endif %}
+                
+                {% if job.company_description %}
+                    <p class="small text-muted" style="white-space: pre-line;">{{ job.company_description }}</p>
+                {% else %}
+                    <p class="small text-muted">No additional company description provided.</p>
+                {% endif %}
+            </div>
+
+            <div class="portal-card">
+                <h6 class="fw-bold mb-2"><i class="bi bi-shield-check text-success"></i> Application Guarantee</h6>
+                <p class="small text-muted mb-0">
+                    All applications submitted through Smart Job Portal are delivered immediately to the employer's dashboard for evaluation.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

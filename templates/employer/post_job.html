@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Post a New Job - Smart Job Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-heading">Employer Portal</div>
+        <nav class="nav flex-column">
+            <a class="sidebar-nav-link" href="{{ url_for('employer_dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Dashboard Overview
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_profile') }}">
+                <i class="bi bi-building"></i> Company Profile
+            </a>
+            <a class="sidebar-nav-link" href="{{ url_for('employer_jobs') }}">
+                <i class="bi bi-list-task"></i> Manage Jobs
+            </a>
+            <a class="sidebar-nav-link active" href="{{ url_for('employer_post_job') }}">
+                <i class="bi bi-plus-circle"></i> Post New Job
+            </a>
+            <hr class="my-3 text-muted">
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
+            </form>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-content">
+        <div class="container-fluid p-0">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Create New Job Posting</h3>
+                    <p class="text-muted small mb-0">Fill in the role specifications to invite qualified job applicants.</p>
+                </div>
+            </div>
+
+            <div class="portal-card" style="max-width: 850px;">
+                <form method="POST" action="{{ url_for('employer_post_job') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="job_title" class="form-label">Job Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="job_title" name="job_title" placeholder="e.g. Full Stack Python Developer" required>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="employment_type" class="form-label">Employment Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="employment_type" name="employment_type" required>
+                                <option value="Full Time" selected>Full Time</option>
+                                <option value="Part Time">Part Time</option>
+                                <option value="Internship">Internship</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="location" class="form-label">Location <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="location" name="location" placeholder="e.g. Remote, Bangalore, New York" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="salary" class="form-label">Salary / Compensation</label>
+                            <input type="text" class="form-control" id="salary" name="salary" placeholder="e.g. $60,000 - $80,000 or ₹6-8 LPA">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="qualification" class="form-label">Minimum Qualification</label>
+                            <input type="text" class="form-control" id="qualification" name="qualification" placeholder="e.g. Bachelor's in CS / IT or Equivalent">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="required_skills" class="form-label">Required Skills (comma-separated) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="required_skills" name="required_skills" placeholder="e.g. Python, Flask, MySQL, REST API, HTML5, Bootstrap" required>
+                        <small class="text-muted">Separate multiple skills with commas.</small>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="job_description" class="form-label">Full Job Description & Responsibilities <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="job_description" name="job_description" rows="6" placeholder="Describe the day-to-day duties, tech stack, and ideal candidate background..." required></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                        <a href="{{ url_for('employer_jobs') }}" class="btn btn-outline-custom">Cancel</a>
+                        <button type="submit" class="btn btn-primary-custom px-4">
+                            <i class="bi bi-cloud-arrow-up me-1"></i> Publish Job Opening
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
