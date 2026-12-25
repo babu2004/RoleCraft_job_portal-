@@ -59,6 +59,7 @@
                                 <li><hr class="dropdown-divider"></li>
                                 {% if session.get('role') == 'job_seeker' %}
                                     <li><a class="dropdown-item" href="{{ url_for('jobseeker_profile') }}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('jobseeker_ats_checker') }}"><i class="bi bi-file-earmark-bar-graph me-2"></i>ATS Resume Checker</a></li>
                                     <li><a class="dropdown-item" href="{{ url_for('jobseeker_applications') }}"><i class="bi bi-file-earmark-check me-2"></i>My Applications</a></li>
                                 {% elif session.get('role') == 'employer' %}
                                     <li><a class="dropdown-item" href="{{ url_for('employer_profile') }}"><i class="bi bi-building me-2"></i>Company Profile</a></li>

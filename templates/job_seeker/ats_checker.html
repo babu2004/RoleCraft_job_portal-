@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}ATS Resume Checker - Smart Job Portal{% endblock %}
+
+{% block content %}
+<section class="container py-4 py-lg-5" style="max-width: 980px;">
+    <div class="mb-4">
+        <a class="small text-decoration-none" href="{{ url_for('jobseeker_dashboard') }}"><i class="bi bi-arrow-left"></i> Dashboard</a>
+        <h1 class="h2 fw-bold mt-3 mb-2">ATS Resume Checker</h1>
+        <p class="text-muted mb-0">Compare a text-based PDF resume with a job description and get clear, practical feedback.</p>
+    </div>
+
+    <div class="portal-card p-4 p-md-5 mb-4">
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-4">
+                <label for="resume" class="form-label fw-semibold">Resume PDF</label>
+                <input class="form-control" id="resume" name="resume" type="file" accept="application/pdf,.pdf" required>
+                <div class="form-text">Your file is read for this check and is not saved to your profile.</div>
+            </div>
+            <div class="mb-4">
+                <label for="job_description" class="form-label fw-semibold">Job description</label>
+                <textarea class="form-control" id="job_description" name="job_description" rows="9" maxlength="30000" placeholder="Paste the job description here..." required>{{ job_description or '' }}</textarea>
+            </div>
+            {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+            <button class="btn btn-primary-custom" type="submit"><i class="bi bi-check2-square me-1"></i> Check compatibility</button>
+        </form>
+    </div>
+
+    {% if result %}
+    <section class="portal-card p-4 p-md-5" aria-labelledby="results-heading">
+        <div class="d-flex flex-wrap align-items-center gap-4 mb-4">
+            <div class="rounded-circle border border-4 d-flex flex-column justify-content-center align-items-center" style="width:112px;height:112px;border-color:var(--teal)!important" aria-label="Score {{ result.score }} out of 100">
+                <span class="h2 fw-bold mb-0">{{ result.score }}</span><span class="small text-muted">out of 100</span>
+            </div>
+            <div><h2 id="results-heading" class="h3 fw-bold mb-2">Compatibility estimate</h2><p class="text-muted mb-0">Higher scores indicate more overlap between the resume and this job description.</p></div>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-sm-4"><div class="p-3 rounded bg-light h-100"><span class="small text-muted d-block">Keyword coverage</span><strong>{{ result.keyword_coverage }}%</strong> <span class="small text-muted">(50% weight)</span></div></div>
+            <div class="col-sm-4"><div class="p-3 rounded bg-light h-100"><span class="small text-muted d-block">Skills match</span>{% if result.skills_match is not none %}<strong>{{ result.skills_match }}%</strong> <span class="small text-muted">(30% weight)</span>{% else %}<strong>N/A</strong> <span class="small text-muted">(no listed skills)</span>{% endif %}</div></div>
+            <div class="col-sm-4"><div class="p-3 rounded bg-light h-100"><span class="small text-muted d-block">Description overlap</span><strong>{{ result.jd_overlap }}%</strong> <span class="small text-muted">(20% weight)</span></div></div>
+        </div>
+        <p class="small text-muted">The score weights coverage of the 12 most frequent meaningful job-description terms at 50%, recognized skill coverage at 30%, and overlap across meaningful description words at 20%. If no supported skills appear, the other components are rescaled.</p>
+        <div class="row g-4 mt-1">
+            <div class="col-md-6"><h3 class="h5 fw-bold">Matched keywords</h3>{% if result.matched_keywords %}<div class="d-flex flex-wrap gap-2">{% for item in result.matched_keywords %}<span class="badge text-bg-success">{{ item }}</span>{% endfor %}</div>{% else %}<p class="text-muted">No tracked keywords matched.</p>{% endif %}</div>
+            <div class="col-md-6"><h3 class="h5 fw-bold">Missing keywords</h3>{% if result.missing_keywords %}<div class="d-flex flex-wrap gap-2">{% for item in result.missing_keywords %}<span class="badge text-bg-light border text-dark">{{ item }}</span>{% endfor %}</div>{% else %}<p class="text-muted">All tracked keywords were found.</p>{% endif %}</div>
+            <div class="col-12"><h3 class="h5 fw-bold">Skills detected in your resume</h3>{% if result.skills_detected %}<div class="d-flex flex-wrap gap-2">{% for item in result.skills_detected %}<span class="badge rounded-pill text-bg-primary">{{ item }}</span>{% endfor %}</div>{% else %}<p class="text-muted mb-0">No skills from the supported detection list were found.</p>{% endif %}</div>
+            <div class="col-12"><h3 class="h5 fw-bold">Suggestions</h3><ul class="mb-0">{% for item in result.suggestions %}<li class="mb-2">{{ item }}</li>{% endfor %}</ul></div>
+        </div>
+        <div class="alert alert-info mt-4 mb-0 small">This is a transparent keyword and skills estimate, not an actual employer ATS result. It cannot guarantee an interview or selection. Only add terms that accurately reflect your experience.</div>
+    </section>
+    {% endif %}
+</section>
+{% endblock %}

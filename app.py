@@ -15,6 +15,7 @@ from flask_limiter.util import get_remote_address
 from config import Config
 from database import query_db, execute_db, close_db, get_db
 from external_jobs import cached_external_jobs, merge_job_lists, sync_external_jobs_if_due
+from ats_checker import ResumeTextError, calculate_ats_score, extract_resume_text
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -441,6 +442,33 @@ def jobseeker_dashboard():
         recent_applications=recent_apps,
         recent_jobs=recent_jobs
     )
+
+
+@app.route('/jobseeker/ats-checker', methods=['GET', 'POST'])
+@role_required('job_seeker')
+def jobseeker_ats_checker():
+    """Compare an in-memory resume PDF with a pasted job description."""
+    result = None
+    error = None
+    job_description = ''
+    if request.method == 'POST':
+        job_description = request.form.get('job_description', '').strip()
+        resume = request.files.get('resume')
+        if not job_description:
+            error = 'Please enter a job description.'
+        elif not resume or not resume.filename:
+            error = 'Please choose a PDF resume.'
+        elif not allowed_file(resume.filename) or not valid_pdf(resume.stream):
+            error = 'Only a valid PDF resume can be checked.'
+        else:
+            try:
+                result = calculate_ats_score(extract_resume_text(resume.stream), job_description)
+            except (ResumeTextError, ValueError) as exc:
+                error = str(exc)
+    return render_template(
+        'job_seeker/ats_checker.html', result=result,
+        job_description=job_description, error=error,
+    ), (400 if error else 200)
 
 
 @app.route('/jobseeker/profile', methods=['GET', 'POST'])
