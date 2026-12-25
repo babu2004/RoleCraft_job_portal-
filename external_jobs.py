@@ -1,4 +1,4 @@
-"""Public remote job feed parsing and hourly MySQL cache synchronization."""
+"""Public remote job feed parsing and hourly SQLite cache synchronization."""
 
 import json
 import logging
@@ -39,8 +39,15 @@ def _source_url(value, source):
     try:
         parsed = urlsplit(url)
         host = (parsed.hostname or '').lower()
+        port = parsed.port
         allowed = 'jobicy.com' if source == 'Jobicy' else 'remoteok.com'
-        if parsed.scheme not in ('http', 'https') or not (host == allowed or host.endswith('.' + allowed)):
+        invalid_port = port is not None and not (
+            (parsed.scheme == 'https' and port == 443) or (parsed.scheme == 'http' and port == 80)
+        )
+        if (parsed.scheme not in ('http', 'https') or not (host == allowed or host.endswith('.' + allowed))
+                or parsed.username is not None or parsed.password is not None
+                or any(char.isspace() for char in url)
+                or invalid_port):
             return None
         return url
     except ValueError:
@@ -166,29 +173,27 @@ UPSERT_SQL = """
         (source, external_id, job_title, company_name, job_description, required_skills,
          location, remote_details, salary, qualification, employment_type, original_url,
          posted_date, expires_at, is_active, last_seen_at)
-    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-    ON DUPLICATE KEY UPDATE
-        job_title = VALUES(job_title), company_name = VALUES(company_name),
-        job_description = VALUES(job_description), required_skills = VALUES(required_skills),
-        location = VALUES(location), remote_details = VALUES(remote_details),
-        salary = VALUES(salary), qualification = VALUES(qualification),
-        employment_type = VALUES(employment_type), original_url = VALUES(original_url),
-        posted_date = VALUES(posted_date), expires_at = VALUES(expires_at),
-        is_active = VALUES(is_active), last_seen_at = VALUES(last_seen_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(source, external_id) DO UPDATE SET
+        job_title = excluded.job_title, company_name = excluded.company_name,
+        job_description = excluded.job_description, required_skills = excluded.required_skills,
+        location = excluded.location, remote_details = excluded.remote_details,
+        salary = excluded.salary, qualification = excluded.qualification,
+        employment_type = excluded.employment_type, original_url = excluded.original_url,
+        posted_date = excluded.posted_date, expires_at = excluded.expires_at,
+        is_active = excluded.is_active, last_seen_at = excluded.last_seen_at
 """
-
-
 def sync_external_jobs_if_due():
     """Claim a shared hourly refresh slot, then update only external tables."""
     try:
         db = get_db()
         with db.cursor() as cursor:
-            cursor.execute("INSERT IGNORE INTO external_job_sync (provider) VALUES ('combined')")
+            cursor.execute("INSERT OR IGNORE INTO external_job_sync (provider) VALUES ('combined')")
             db.commit()
             cursor.execute("""
-                UPDATE external_job_sync SET last_attempt = UTC_TIMESTAMP()
+                UPDATE external_job_sync SET last_attempt = CURRENT_TIMESTAMP
                 WHERE provider = 'combined'
-                  AND (last_attempt IS NULL OR last_attempt <= UTC_TIMESTAMP() - INTERVAL 1 HOUR)
+                  AND (last_attempt IS NULL OR last_attempt <= datetime('now', '-1 hour'))
             """)
             claimed = cursor.rowcount == 1
             db.commit()
@@ -221,7 +226,7 @@ def sync_external_jobs_if_due():
                 if source == 'Remote OK':
                     cursor.execute("""
                         UPDATE external_jobs SET is_active = 0
-                        WHERE source = %s AND is_active = 1 AND last_seen_at < %s
+                        WHERE source = ? AND is_active = 1 AND last_seen_at < ?
                     """, (source, sync_time))
             db.commit()
             successful_sources.add(source)
@@ -235,7 +240,7 @@ def sync_external_jobs_if_due():
     if successful_sources:
         try:
             with get_db().cursor() as cursor:
-                cursor.execute("UPDATE external_job_sync SET last_success = UTC_TIMESTAMP() WHERE provider = 'combined'")
+                cursor.execute("UPDATE external_job_sync SET last_success = CURRENT_TIMESTAMP WHERE provider = 'combined'")
             get_db().commit()
         except Exception:
             logger.exception('Could not record external jobs refresh success')
@@ -246,20 +251,20 @@ def cached_external_jobs(keyword='', location='', employment_type=''):
     sql = """
         SELECT id, job_title, job_description, required_skills, location, remote_details,
                salary, qualification, employment_type, posted_date, company_name,
-               source, original_url, 1 AS is_external
+               source, original_url, created_at, 1 AS is_external
         FROM external_jobs
-        WHERE is_active = 1 AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
+        WHERE is_active = 1 AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
     """
     params = []
     if keyword:
         pattern = f'%{keyword}%'
-        sql += " AND (job_title LIKE %s OR job_description LIKE %s OR required_skills LIKE %s OR company_name LIKE %s)"
+        sql += " AND (job_title LIKE ? OR job_description LIKE ? OR required_skills LIKE ? OR company_name LIKE ?)"
         params.extend([pattern] * 4)
     if location:
-        sql += ' AND location LIKE %s'
+        sql += ' AND location LIKE ?'
         params.append(f'%{location}%')
     if employment_type:
-        sql += ' AND employment_type = %s'
+        sql += ' AND employment_type = ?'
         params.append(employment_type)
     sql += ' ORDER BY posted_date DESC'
     return query_db(sql, tuple(params))

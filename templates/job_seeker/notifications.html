@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h1 class="h3 fw-bold mb-1">Notifications</h1><p class="text-muted mb-0">Job matches and interview updates for your applications.</p></div>
+    <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ url_for('jobseeker_saved_searches') }}"><i class="bi bi-sliders me-1"></i>Saved searches</a>{% if notifications|selectattr('read_at', 'none')|list or interview_notifications|selectattr('read_at', 'none')|list or application_notifications|selectattr('read_at', 'none')|list %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="mark_all_read"><button class="btn btn-primary-custom" type="submit">Mark all read</button></form>{% endif %}</div>
+  </div>
+  {% if interview_notifications %}
+  <section class="mb-4"><h2 class="h5 fw-bold mb-3">Interview updates</h2><div class="d-grid gap-3">
+    {% for item in interview_notifications %}
+    <article class="portal-card p-3 p-md-4 {{ 'border-start border-4 border-info' if not item.read_at else '' }}">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3"><div>
+        <div class="d-flex flex-wrap align-items-center gap-2"><h3 class="h6 fw-bold mb-0">Interview {{ item.event_type|title }}</h3>{% if not item.read_at %}<span class="badge bg-info text-dark">New</span>{% endif %}<span class="badge bg-secondary">{{ item.interview_status }}</span></div>
+        <div class="mt-2">{{ item.job_title }} · {{ item.company_name }}</div>
+        <div class="small text-muted mt-1">{{ item.interview_date.strftime('%b %d, %Y') }} · {{ item.start_time.strftime('%H:%M') }}–{{ item.end_time.strftime('%H:%M') }} · {{ item.interview_mode }}</div>
+        <div class="small mt-2">{% if item.safe_meeting_url %}<a href="{{ item.safe_meeting_url }}" target="_blank" rel="noopener noreferrer">Join online interview <i class="bi bi-box-arrow-up-right"></i></a>{% else %}{{ item.meeting_details }}{% endif %}</div>
+        {% if item.note %}<div class="small mt-2"><strong>Message:</strong> {{ item.note }}</div>{% endif %}
+        <a class="btn btn-sm btn-outline-primary mt-3" href="{{ url_for('jobseeker_applications', _anchor='application-' ~ item.application_id) }}">View interview details</a>
+      </div>{% if not item.read_at %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="mark_interview_read"><input type="hidden" name="notification_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Mark read</button></form>{% endif %}</div>
+    </article>
+    {% endfor %}
+  </div></section>
+  {% endif %}
+  {% if application_notifications %}
+  <section class="mb-4"><h2 class="h5 fw-bold mb-3">Application updates</h2><div class="d-grid gap-3">{% for item in application_notifications %}<article class="portal-card p-3 p-md-4 {{ 'border-start border-4 border-primary' if not item.read_at else '' }}"><div class="d-flex flex-wrap justify-content-between align-items-start gap-3"><div><div class="d-flex align-items-center gap-2"><h3 class="h6 fw-bold mb-0">Application status updated</h3>{% if not item.read_at %}<span class="badge bg-primary">New</span>{% endif %}</div><div class="mt-2">{{ item.job_title }} · {{ item.company_name or 'Company' }}</div><p class="small text-muted mt-1 mb-0">{{ item.previous_status or 'Applied' }} → {{ item.new_status }} · {{ item.created_at.strftime('%b %d, %Y %H:%M') }}</p><a class="btn btn-sm btn-outline-primary mt-3" href="{{ url_for('jobseeker_applications', _anchor='application-' ~ item.application_id) }}">View application</a></div>{% if not item.read_at %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="mark_application_read"><input type="hidden" name="notification_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Mark read</button></form>{% endif %}</div></article>{% endfor %}</div></section>
+  {% endif %}
+  {% if notifications %}
+    <div class="d-grid gap-3">
+    {% for item in notifications %}
+      <article class="portal-card p-3 p-md-4 {{ 'border-start border-4 border-primary' if not item.read_at else '' }}">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+          <div class="flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2"><h2 class="h5 fw-bold mb-0">{{ item.job_title }}</h2>{% if not item.read_at %}<span class="badge bg-primary">New</span>{% endif %}<span class="badge bg-light text-dark border">{{ item.match_score }} match</span><span class="badge bg-secondary">{{ item.source }}</span></div>
+            <div class="small text-muted mt-2">{{ item.company_name or 'Company not provided' }}{% if item.location %} · {{ item.location }}{% endif %} · {{ item.created_at }}</div>
+            {% if item.matched_terms %}<p class="small mb-2 mt-2"><strong>Matched terms:</strong> {{ item.matched_terms }}</p>{% endif %}
+            <div class="d-flex flex-wrap gap-2 mt-3">{% if item.internal_job_id %}<a class="btn btn-sm btn-primary-custom" href="{{ url_for('job_details', job_id=item.internal_job_id) }}">View job</a>{% elif item.safe_external_url %}<a class="btn btn-sm btn-primary-custom" href="{{ item.safe_external_url }}" target="_blank" rel="noopener noreferrer">View original listing</a>{% endif %}</div>
+          </div>
+          {% if not item.read_at %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="mark_read"><input type="hidden" name="notification_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Mark read</button></form>{% endif %}
+        </div>
+      </article>
+    {% endfor %}
+    </div>
+  {% elif not interview_notifications and not application_notifications %}
+    <div class="portal-card p-5 text-center"><i class="bi bi-inbox fs-1 text-primary"></i><h2 class="h5 fw-bold mt-3">You're all caught up</h2><p class="text-muted mb-3">Job matches and interview updates will appear here.</p><a class="btn btn-primary-custom" href="{{ url_for('jobseeker_saved_searches') }}">Create a saved search</a></div>
+  {% endif %}
+</div>
+{% endblock %}

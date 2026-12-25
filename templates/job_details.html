@@ -22,10 +22,12 @@
                         <h3 class="fw-bold mb-1">{{ job.job_title }}</h3>
                         <h6 class="text-primary fw-semibold mb-2"><i class="bi bi-building"></i> {{ job.company_name }}</h6>
                     </div>
-                    {% if job.is_active == 1 %}
+                    {% if job.is_active == 1 and not job.is_expired %}
                         <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
                             <i class="bi bi-check-circle"></i> Active
                         </span>
+                    {% elif job.is_expired %}
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2">Expired</span>
                     {% else %}
                         <span class="badge bg-secondary-subtle text-secondary border px-3 py-2">
                             Closed
@@ -80,7 +82,9 @@
                         </div>
                     {% else %}
                         <!-- Job Seeker Logged In -->
-                        {% if has_applied %}
+                        {% if job.is_active != 1 or job.is_expired %}
+                            <div class="alert alert-secondary mb-0">This listing is no longer accepting applications.</div>
+                        {% elif has_applied %}
                             <div class="alert alert-success d-flex align-items-center">
                                 <i class="bi bi-check-circle-fill me-2 fs-5"></i>
                                 <div>

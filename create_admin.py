@@ -1,16 +1,6 @@
-import os
-import pymysql
+from config import Config
+from database import connect_db
 from werkzeug.security import generate_password_hash
-from dotenv import load_dotenv
-
-# Load environment variables
-load_dotenv()
-
-DB_HOST = os.getenv('DB_HOST', '127.0.0.1')
-DB_PORT = int(os.getenv('DB_PORT', 3306))
-DB_USER = os.getenv('DB_USER', 'root')
-DB_PASSWORD = os.getenv('DB_PASSWORD', '')
-DB_NAME = os.getenv('DB_NAME', 'smart_job_portal')
 
 def create_admin():
     """
@@ -28,28 +18,21 @@ def create_admin():
     hashed_password = generate_password_hash(admin_password)
     
     try:
-        conn = pymysql.connect(
-            host=DB_HOST,
-            port=DB_PORT,
-            user=DB_USER,
-            password=DB_PASSWORD,
-            database=DB_NAME,
-            charset='utf8mb4'
-        )
+        conn = connect_db(Config.DATABASE_PATH, Config.DATABASE_TIMEOUT, Config.DATABASE_BUSY_TIMEOUT_MS)
         with conn.cursor() as cursor:
             # Check if admin email already exists
-            cursor.execute("SELECT id, role FROM users WHERE email = %s;", (admin_email,))
+            cursor.execute("SELECT id, role FROM users WHERE email = ?;", (admin_email,))
             existing = cursor.fetchone()
             
             if existing:
                 cursor.execute(
-                    "UPDATE users SET name = %s, password = %s, role = 'admin', is_active = 1 WHERE email = %s;",
+                    "UPDATE users SET name = ?, password = ?, role = 'admin', is_active = 1 WHERE email = ?;",
                     (admin_name, hashed_password, admin_email)
                 )
                 print(f"[OK] Admin account for '{admin_email}' updated successfully.")
             else:
                 cursor.execute(
-                    "INSERT INTO users (name, email, password, role, is_active) VALUES (%s, %s, %s, 'admin', 1);",
+                    "INSERT INTO users (name, email, password, role, is_active) VALUES (?, ?, ?, 'admin', 1);",
                     (admin_name, admin_email, hashed_password)
                 )
                 print(f"[OK] Admin account '{admin_email}' created successfully.")

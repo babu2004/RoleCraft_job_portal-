@@ -44,6 +44,8 @@ def test_provider_parsers_reject_bad_envelopes_and_unsafe_urls(test_database_set
     with pytest.raises(ValueError):
         parse_remote_ok({'jobs': []})
     assert parse_jobicy({'jobs': [jobicy_item(url='https://evil.example/job')]}) == []
+    assert parse_jobicy({'jobs': [jobicy_item(url='https://user:pass@jobicy.com/job')]}) == []
+    assert parse_jobicy({'jobs': [jobicy_item(url='https://jobicy.com:8443/job')]}) == []
 
 
 def test_merge_keeps_local_duplicates_and_suppresses_external_duplicates(test_database_settings):
@@ -98,14 +100,14 @@ def test_refresh_is_hourly_and_provider_failure_does_not_clear_cache(test_databa
 
     assert external_jobs.sync_external_jobs_if_due() is True
     sql = [statement for statement, _ in connection.cursor_value.calls]
-    assert any('INSERT IGNORE INTO external_job_sync' in statement for statement in sql)
+    assert any('INSERT OR IGNORE INTO external_job_sync' in statement for statement in sql)
     assert not any('UPDATE external_jobs' in statement and 'Jobicy' in str(params)
                    for statement, params in connection.cursor_value.calls)
     upserts = [(statement, params) for statement, params in connection.cursor_value.calls
                if 'INSERT INTO external_jobs' in statement]
     assert len(upserts) == 1
     assert upserts[0][1][0:2] == ('Remote OK', 'remote-1')
-    assert any('last_success = UTC_TIMESTAMP()' in statement for statement in sql)
+    assert any('last_success = CURRENT_TIMESTAMP' in statement for statement in sql)
 
 
 def test_refresh_skips_when_hourly_slot_is_not_available(test_database_settings, monkeypatch):

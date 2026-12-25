@@ -13,6 +13,7 @@
             <a class="sidebar-nav-link" href="{{ url_for('employer_profile') }}">
                 <i class="bi bi-building"></i> Company Profile
             </a>
+            <a class="sidebar-nav-link" href="{{ url_for('account_settings') }}"><i class="bi bi-gear"></i> Account Settings</a>
             <a class="sidebar-nav-link" href="{{ url_for('employer_jobs') }}">
                 <i class="bi bi-list-task"></i> Manage Jobs
             </a>
@@ -51,6 +52,8 @@
                     </a>
                 </div>
             </div>
+
+            <div class="portal-card mb-4 p-3"><div class="d-flex justify-content-between align-items-center mb-2"><strong><i class="bi bi-building-check text-primary me-1"></i> Company profile completion</strong><span class="fw-bold">{{ profile_completion }}%</span></div><div class="progress" style="height:8px"><div class="progress-bar" role="progressbar" style="width:{{ profile_completion }}%" aria-valuenow="{{ profile_completion }}" aria-valuemin="0" aria-valuemax="100"></div></div>{% if missing_profile_sections %}<p class="small text-muted mt-2 mb-0">Still needed: {{ missing_profile_sections|join(', ') }}. <a href="{{ url_for('employer_profile') }}">Complete company profile</a>.</p>{% else %}<p class="small text-success mt-2 mb-0">Company profile details are complete.</p>{% endif %}</div>
 
             <!-- Stats Overview Cards -->
             <div class="row g-3 mb-4">
@@ -163,6 +166,27 @@
                     </div>
                 {% endif %}
             </div>
+
+            <section class="portal-card mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div><h5 class="fw-bold mb-1"><i class="bi bi-calendar2-week me-1"></i>Interview management</h5><p class="small text-muted mb-0">Upcoming schedules, interviews needing an outcome, and completed interviews.</p></div>
+                    <a href="{{ url_for('employer_jobs') }}" class="btn btn-sm btn-outline-custom">Manage applicants</a>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-4"><div class="border rounded p-3 h-100"><div class="small text-muted">Upcoming</div><div class="h4 fw-bold mb-0">{{ interview_counts.upcoming }}</div></div></div>
+                    <div class="col-4"><div class="border rounded p-3 h-100"><div class="small text-muted">Needs action</div><div class="h4 fw-bold mb-0">{{ interview_counts.requiring_action }}</div></div></div>
+                    <div class="col-4"><div class="border rounded p-3 h-100"><div class="small text-muted">Completed</div><div class="h4 fw-bold mb-0">{{ interview_counts.completed }}</div></div></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-6"><h6 class="fw-bold">Upcoming interviews</h6>
+                        {% if upcoming_interviews %}<div class="list-group list-group-flush">{% for interview in upcoming_interviews %}<div class="list-group-item px-0 d-flex justify-content-between gap-2"><div><strong>{{ interview.candidate_name }}</strong><span class="text-muted"> · {{ interview.job_title }}</span><small class="d-block text-muted">{{ interview.interview_date.strftime('%b %d, %Y') }} · {{ interview.start_time.strftime('%H:%M') }}–{{ interview.end_time.strftime('%H:%M') }} · {{ interview.interview_mode }}</small></div><a class="btn btn-sm btn-outline-primary align-self-center" href="{{ url_for('employer_job_applicants', job_id=interview.job_id, _anchor='applicant-' ~ interview.application_id) }}">Review</a></div>{% endfor %}</div>{% else %}<p class="small text-muted">No upcoming interviews.</p>{% endif %}
+                    </div>
+                    <div class="col-lg-6"><h6 class="fw-bold">Interviews requiring action</h6>
+                        {% if action_interviews %}<div class="list-group list-group-flush">{% for interview in action_interviews %}<div class="list-group-item px-0 d-flex justify-content-between gap-2"><div><strong>{{ interview.candidate_name }}</strong><span class="text-muted"> · {{ interview.job_title }}</span><small class="d-block text-warning-emphasis">{{ interview.interview_date.strftime('%b %d, %Y') }} · Outcome not recorded</small></div><a class="btn btn-sm btn-outline-primary align-self-center" href="{{ url_for('employer_job_applicants', job_id=interview.job_id, _anchor='applicant-' ~ interview.application_id) }}">Review</a></div>{% endfor %}</div>{% else %}<p class="small text-muted">No overdue scheduled interviews.</p>{% endif %}
+                    </div>
+                </div>
+                {% if completed_interviews %}<details class="mt-3"><summary class="small fw-semibold text-primary" style="cursor:pointer">Recent completed interviews</summary><ul class="small mt-2 mb-0">{% for interview in completed_interviews %}<li>{{ interview.candidate_name }} · {{ interview.job_title }} · {{ interview.interview_date.strftime('%b %d, %Y') }} <a href="{{ url_for('employer_job_applicants', job_id=interview.job_id, _anchor='applicant-' ~ interview.application_id) }}">Review applicant</a></li>{% endfor %}</ul></details>{% endif %}
+            </section>
         </div>
     </main>
 </div>

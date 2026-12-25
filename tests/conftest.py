@@ -1,20 +1,24 @@
 import os
 import uuid
+import importlib
+import sqlite3
+from pathlib import Path
 
 import pytest
-import pymysql
-from pymysql.cursors import DictCursor
 
 # Ensure importing the normal Config base class cannot inherit a deployment mode.
 os.environ['FLASK_ENV'] = 'testing'
 
 
-@pytest.fixture(scope='session')
-def test_database_settings():
-    """Importing TestConfig fails closed unless TEST_DB_NAME is safe and explicit."""
-    from config import TestConfig
-
-    return TestConfig
+@pytest.fixture
+def test_database_settings(tmp_path, monkeypatch):
+    """Give each test a new SQLite file; no application/default path is used."""
+    path = (tmp_path / 'isolated-test.sqlite3').resolve()
+    monkeypatch.setenv('TEST_DATABASE_PATH', str(path))
+    import config
+    config = importlib.reload(config)
+    config.TestConfig.validate()
+    return config.TestConfig
 
 
 @pytest.fixture
@@ -25,11 +29,7 @@ def app(test_database_settings, tmp_path, monkeypatch):
 
     flask_app.config.update(
         TESTING=True,
-        DB_HOST=test_database_settings.DB_HOST,
-        DB_PORT=test_database_settings.DB_PORT,
-        DB_USER=test_database_settings.DB_USER,
-        DB_PASSWORD=test_database_settings.DB_PASSWORD,
-        DB_NAME=test_database_settings.DB_NAME,
+        DATABASE_PATH=test_database_settings.DATABASE_PATH,
         SECRET_KEY=test_database_settings.SECRET_KEY,
         WTF_CSRF_ENABLED=True,
         WTF_CSRF_CHECK_DEFAULT=True,
@@ -42,26 +42,16 @@ def app(test_database_settings, tmp_path, monkeypatch):
 
 @pytest.fixture
 def test_db(test_database_settings):
-    """Use only the explicitly named test schema; never use Config.DB_NAME."""
-    connection = pymysql.connect(
-        host=test_database_settings.DB_HOST,
-        port=test_database_settings.DB_PORT,
-        user=test_database_settings.DB_USER,
-        password=test_database_settings.DB_PASSWORD,
-        database=test_database_settings.TEST_DB_NAME,
-        charset='utf8mb4',
-        cursorclass=DictCursor,
-        autocommit=False,
-    )
+    """Open the same test-only SQLite file used by the Flask fixture."""
+    from database import connect_db
+    connection = connect_db(test_database_settings.DATABASE_PATH)
+    schema_path = Path(__file__).resolve().parents[1] / 'schema.sql'
+    with schema_path.open('r', encoding='utf-8') as schema_file:
+        connection.executescript(schema_file.read())
     try:
         yield connection
     finally:
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute("DELETE FROM users WHERE email LIKE 'phase1-test-%@example.test'")
-            connection.commit()
-        finally:
-            connection.close()
+        connection.close()
 
 
 @pytest.fixture
@@ -82,15 +72,15 @@ def insert_user(connection, name, email, role, password='password123', active=1)
 
     with connection.cursor() as cursor:
         cursor.execute(
-            "INSERT INTO users (name, email, password, role, is_active) VALUES (%s, %s, %s, %s, %s)",
+            "INSERT INTO users (name, email, password, role, is_active) VALUES (?, ?, ?, ?, ?)",
             (name, email, generate_password_hash(password), role, active),
         )
         user_id = cursor.lastrowid
         if role == 'job_seeker':
-            cursor.execute("INSERT INTO jobseeker_profiles (user_id) VALUES (%s)", (user_id,))
+            cursor.execute("INSERT INTO jobseeker_profiles (user_id) VALUES (?)", (user_id,))
         elif role == 'employer':
             cursor.execute(
-                "INSERT INTO companies (employer_id, company_name) VALUES (%s, %s)",
+                "INSERT INTO companies (employer_id, company_name) VALUES (?, ?)",
                 (user_id, f'{name} Company'),
             )
     connection.commit()

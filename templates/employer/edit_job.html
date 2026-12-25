@@ -67,6 +67,8 @@
                         </div>
                     </div>
 
+                    <div class="mb-3"><label for="expires_on" class="form-label">Listing expiration date (optional)</label><input class="form-control" type="date" id="expires_on" name="expires_on" value="{{ job.expires_at.strftime('%Y-%m-%d') if job.expires_at else '' }}"><small class="text-muted">Leave blank for no expiration. An expired listing must be extended before it can accept applications again.</small></div>
+
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label for="salary" class="form-label">Salary / Compensation</label>

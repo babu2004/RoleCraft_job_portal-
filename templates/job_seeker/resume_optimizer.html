@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Resume Optimizer - Smart Job Portal{% endblock %}
+{% block extra_css %}
+<style>
+    .optimizer-wrap { max-width: 1120px; }
+    .optimizer-score { width:94px;height:94px;border:5px solid var(--teal);border-radius:50%;display:grid;place-content:center;text-align:center;flex:0 0 auto; }
+    .optimizer-card { border:1px solid #dfe6ec;border-radius:.65rem;background:#fff; }
+    .optimizer-before { white-space:pre-wrap;background:#f5f7f9;border-left:3px solid #9aa9b7;padding:.75rem;overflow-wrap:anywhere;min-height:2.75rem; }
+    .optimizer-after { white-space:pre-wrap;background:#f1faf8;border-left:3px solid var(--teal);padding:.75rem;overflow-wrap:anywhere;min-height:2.75rem; }
+    .optimizer-card textarea { min-height:110px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container optimizer-wrap py-4 py-lg-5">
+    <div class="mb-4">
+        <a class="small text-decoration-none" href="{{ url_for('jobseeker_dashboard') }}"><i class="bi bi-arrow-left"></i> Dashboard</a>
+        <h1 class="h2 fw-bold mt-3 mb-2">Job-Specific Resume Optimizer</h1>
+        <p class="text-muted mb-0">Compare your saved resume with a target role, then choose which edited suggestions to apply.</p>
+    </div>
+
+    {% if not has_resume %}
+    <div class="alert alert-info">Save a resume first, then return here to optimize it for a job.</div>
+    <a class="btn btn-primary-custom" href="{{ url_for('jobseeker_resume_builder') }}">Open Resume Builder</a>
+    {% else %}
+    <div class="optimizer-card p-4 mb-4">
+        <form method="POST" action="{{ url_for('jobseeker_resume_optimizer') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="job_description" class="form-label fw-semibold">Target job description</label>
+            <textarea class="form-control mb-3" id="job_description" name="job_description" rows="8" maxlength="30000" placeholder="Paste the job description here..." required>{{ job_description }}</textarea>
+            {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+            <button class="btn btn-primary-custom" type="submit" name="action" value="analyze"><i class="bi bi-search me-1"></i> Analyze saved resume</button>
+        </form>
+    </div>
+    {% if notice %}<div class="alert alert-success" role="status">{{ notice }}</div>{% endif %}
+
+    {% if analysis_result %}
+    {% set analysis = analysis_result.analysis %}
+    <section class="optimizer-card p-4 mb-4" aria-labelledby="analysis-heading">
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+            <div class="optimizer-score"><strong class="h3 mb-0">{{ analysis.score }}</strong><small class="text-muted">/ 100</small></div>
+            <div><h2 class="h4 fw-bold mb-1" id="analysis-heading">Compatibility analysis</h2><p class="text-muted mb-0">The score uses the existing ATS keyword, skills, and description-overlap method.</p></div>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-md-6"><div class="h-100 p-3 bg-light rounded"><h3 class="h6 fw-bold">Matched keywords</h3>{% if analysis.matched_keywords %}<div class="d-flex flex-wrap gap-2">{% for item in analysis.matched_keywords %}<span class="badge text-bg-success">{{ item }}</span>{% endfor %}</div>{% else %}<span class="text-muted small">No tracked terms matched.</span>{% endif %}</div></div>
+            <div class="col-md-6"><div class="h-100 p-3 bg-light rounded"><h3 class="h6 fw-bold">Missing keywords</h3>{% if analysis.missing_keywords %}<div class="d-flex flex-wrap gap-2">{% for item in analysis.missing_keywords %}<span class="badge text-bg-light border">{{ item }}</span>{% endfor %}</div>{% else %}<span class="text-muted small">All tracked terms matched.</span>{% endif %}</div></div>
+            <div class="col-12"><div class="p-3 bg-light rounded"><h3 class="h6 fw-bold">Skills alignment</h3><p class="mb-2">{% if analysis.skills_match is not none %}{{ analysis.skills_match }}% of recognized skills requested by the job are present in your saved resume.{% else %}No supported skills were identified in the job description.{% endif %}</p><div class="small"><strong>Detected in resume:</strong> {{ analysis.skills_detected|join(', ') if analysis.skills_detected else 'None from the supported skill list' }}</div><div class="small mt-1"><strong>Requested:</strong> {{ analysis.required_skills|join(', ') if analysis.required_skills else 'No recognized skills found' }}</div></div></div>
+        </div>
+        <h3 class="h5 fw-bold">Section-specific recommendations</h3>
+        <div class="row g-2">{% for item in analysis_result.recommendations %}<div class="col-md-6"><div class="border rounded p-3 h-100"><strong>{{ item.section }}</strong><p class="small text-muted mb-0 mt-1">{{ item.text }}</p></div></div>{% endfor %}</div>
+    </section>
+
+    <section aria-labelledby="suggestions-heading">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3"><div><h2 class="h4 fw-bold mb-1" id="suggestions-heading">Editable suggestions</h2><p class="small text-muted mb-0">Compare original text with the draft. Select only changes you want saved.</p></div><a class="btn btn-sm btn-outline-custom" href="{{ url_for('jobseeker_resume_builder') }}">Open Resume Builder</a></div>
+        <form method="POST" action="{{ url_for('jobseeker_resume_optimizer') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="job_description" value="{{ job_description }}">
+            {% for item in analysis_result.suggestions %}
+            <article class="optimizer-card p-3 p-md-4 mb-3">
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-3"><div><h3 class="h5 fw-bold mb-1">{{ item.label }}</h3><p class="small text-muted mb-0">{{ item.reason }}</p></div>{% if item.available %}<label class="form-check d-flex align-items-center gap-2 flex-shrink-0"><input class="form-check-input mt-0" type="checkbox" name="selected_suggestions" value="{{ item.id }}"><span class="small fw-semibold">Apply</span></label>{% endif %}</div>
+                {% if item.available %}
+                <div class="row g-3">
+                    <div class="col-md-6"><div class="small fw-semibold mb-1">Before</div><div class="optimizer-before">{{ item.original or 'No saved content' }}</div></div>
+                    <div class="col-md-6"><label class="small fw-semibold mb-1" for="draft-{{ item.id }}">Editable draft</label><textarea class="form-control" id="draft-{{ item.id }}" name="suggestion_{{ item.id }}" data-draft-preview="preview-{{ item.id }}">{{ item.suggested }}</textarea></div>
+                </div>
+                <div class="mt-3"><div class="small fw-semibold mb-1">After preview</div><div class="optimizer-after" id="preview-{{ item.id }}">{{ item.suggested or 'Add your own accurate details here, or leave blank.' }}</div></div>
+                {% else %}<p class="small mb-0">{{ item.reason }}</p>{% endif %}
+            </article>
+            {% endfor %}
+            <div class="alert alert-info small">Drafts are assembled only from text already saved in your resume. Add new details manually only when they are true for you. Optimizing relevance cannot guarantee ATS selection.</div>
+            <button class="btn btn-primary-custom" type="submit" name="action" value="apply"><i class="bi bi-check2-square me-1"></i> Apply selected suggestions</button>
+        </form>
+    </section>
+    {% endif %}
+    {% endif %}
+</div>
+<script>
+document.querySelectorAll('[data-draft-preview]').forEach(field => {
+    field.addEventListener('input', () => {
+        const preview = document.getElementById(field.dataset.draftPreview);
+        preview.textContent = field.value || 'Add your own accurate details here, or leave blank.';
+    });
+});
+</script>
+{% endblock %}

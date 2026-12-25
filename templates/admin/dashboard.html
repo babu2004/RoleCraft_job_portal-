@@ -1,172 +1,43 @@
 {% extends 'base.html' %}
-{% block title %}Administrator Dashboard - Smart Job Portal{% endblock %}
-
+{% block title %}Admin Control Center{% endblock %}
 {% block content %}
 <div class="dashboard-layout">
-    <!-- Sidebar -->
-    <aside class="dashboard-sidebar">
-        <div class="sidebar-heading">Admin Management</div>
-        <nav class="nav flex-column">
-            <a class="sidebar-nav-link active" href="{{ url_for('admin_dashboard') }}">
-                <i class="bi bi-speedometer2"></i> Portal Overview
-            </a>
-            <a class="sidebar-nav-link" href="{{ url_for('admin_users') }}">
-                <i class="bi bi-people"></i> Manage Users
-            </a>
-            <a class="sidebar-nav-link" href="{{ url_for('admin_jobs') }}">
-                <i class="bi bi-briefcase"></i> Manage Jobs
-            </a>
-            <a class="sidebar-nav-link" href="{{ url_for('admin_applications') }}">
-                <i class="bi bi-journal-text"></i> All Applications
-            </a>
-            <hr class="my-3 text-muted">
-            <form method="POST" action="{{ url_for('logout') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
-            </form>
-        </nav>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="dashboard-content">
-        <div class="container-fluid p-0">
-            <!-- Header -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h3 class="fw-bold mb-1">Administrator Control Panel</h3>
-                    <p class="text-muted small mb-0">System-wide metrics, moderation, and user management oversight.</p>
-                </div>
-                <div>
-                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle p-2">
-                        <i class="bi bi-shield-check me-1"></i> Admin Privilege Level
-                    </span>
-                </div>
-            </div>
-
-            <!-- Overview Stat Cards -->
-            <div class="row g-3 mb-4">
-                <div class="col-sm-6 col-xl-2">
-                    <div class="stat-card">
-                        <div class="stat-icon stat-icon-blue">
-                            <i class="bi bi-people"></i>
-                        </div>
-                        <div>
-                            <span class="text-muted small d-block">Job Seekers</span>
-                            <h4 class="fw-bold mb-0">{{ counts.job_seekers }}</h4>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-xl-2">
-                    <div class="stat-card">
-                        <div class="stat-icon stat-icon-teal">
-                            <i class="bi bi-person-workspace"></i>
-                        </div>
-                        <div>
-                            <span class="text-muted small d-block">Employers</span>
-                            <h4 class="fw-bold mb-0">{{ counts.employers }}</h4>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-xl-2">
-                    <div class="stat-card">
-                        <div class="stat-icon stat-icon-purple">
-                            <i class="bi bi-building"></i>
-                        </div>
-                        <div>
-                            <span class="text-muted small d-block">Companies</span>
-                            <h4 class="fw-bold mb-0">{{ counts.companies }}</h4>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-xl-3">
-                    <div class="stat-card">
-                        <div class="stat-icon stat-icon-orange">
-                            <i class="bi bi-briefcase"></i>
-                        </div>
-                        <div>
-                            <span class="text-muted small d-block">Total Job Openings</span>
-                            <h4 class="fw-bold mb-0">{{ counts.jobs }}</h4>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-xl-3">
-                    <div class="stat-card">
-                        <div class="stat-icon stat-icon-blue">
-                            <i class="bi bi-file-earmark-check"></i>
-                        </div>
-                        <div>
-                            <span class="text-muted small d-block">Total Applications</span>
-                            <h4 class="fw-bold mb-0">{{ counts.applications }}</h4>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row g-4">
-                <!-- Recent Registered Users -->
-                <div class="col-lg-6">
-                    <div class="portal-card h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="fw-bold mb-0">Recent User Registrations</h5>
-                            <a href="{{ url_for('admin_users') }}" class="small text-decoration-none">View All Users</a>
-                        </div>
-                        {% if recent_users %}
-                            <div class="list-group list-group-flush">
-                                {% for u in recent_users %}
-                                    <div class="list-group-item px-0 py-2 border-bottom d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <div class="fw-bold text-dark">{{ u.name }}</div>
-                                            <small class="text-muted">{{ u.email }} &bull; {{ u.created_at.strftime('%b %d, %Y') }}</small>
-                                        </div>
-                                        <div>
-                                            <span class="badge bg-light text-primary border me-1">{{ u.role | replace('_', ' ') | title }}</span>
-                                            {% if u.is_active == 1 %}
-                                                <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
-                                            {% else %}
-                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Deactivated</span>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <p class="text-muted small">No users found.</p>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- Recent Jobs Posted -->
-                <div class="col-lg-6">
-                    <div class="portal-card h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="fw-bold mb-0">Recent Job Listings</h5>
-                            <a href="{{ url_for('admin_jobs') }}" class="small text-decoration-none">Manage Listings</a>
-                        </div>
-                        {% if recent_jobs %}
-                            <div class="list-group list-group-flush">
-                                {% for j in recent_jobs %}
-                                    <div class="list-group-item px-0 py-2 border-bottom d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <div class="fw-bold text-dark">{{ j.job_title }}</div>
-                                            <small class="text-muted"><i class="bi bi-building"></i> {{ j.company_name or 'N/A' }} &bull; {{ j.location }}</small>
-                                        </div>
-                                        <div>
-                                            {% if j.is_active == 1 %}
-                                                <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
-                                            {% else %}
-                                                <span class="badge bg-secondary-subtle text-secondary border">Closed</span>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <p class="text-muted small">No job postings available.</p>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
+  <aside class="dashboard-sidebar"><div class="sidebar-heading">Admin Control Center</div><nav class="nav flex-column">
+    <a class="sidebar-nav-link active" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-speedometer2"></i> Overview</a>
+    <a class="sidebar-nav-link" href="{{ url_for('admin_users') }}"><i class="bi bi-people"></i> Users</a>
+    <a class="sidebar-nav-link" href="{{ url_for('admin_jobs') }}"><i class="bi bi-briefcase"></i> Job moderation</a>
+    <a class="sidebar-nav-link" href="{{ url_for('admin_applications') }}"><i class="bi bi-journal-text"></i> Applications</a>
+    <a class="sidebar-nav-link" href="{{ url_for('admin_audit_logs') }}"><i class="bi bi-shield-check"></i> Audit log</a>
+    <a class="sidebar-nav-link" href="{{ url_for('account_settings') }}"><i class="bi bi-gear"></i> Account Settings</a>
+    <hr class="my-3 text-muted"><form method="POST" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button></form>
+  </nav></aside>
+  <main class="dashboard-content"><div class="container-fluid p-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4"><div><h1 class="h3 fw-bold mb-1">Platform control center</h1><p class="text-muted small mb-0">Aggregate activity, account health, listings, and recent admin actions.</p></div><a href="{{ url_for('admin_audit_logs') }}" class="btn btn-outline-custom btn-sm"><i class="bi bi-shield-check me-1"></i>Review audit log</a></div>
+    {% if admin_account %}<section class="portal-card mb-4 py-3"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><div><strong>{{ admin_account.name }}</strong><span class="small text-muted ms-2">{{ admin_account.email }} · Administrator · {{ 'Active' if admin_account.is_active else 'Suspended' }}</span></div><a class="btn btn-sm btn-outline-custom" href="{{ url_for('account_settings') }}">Account settings</a></div></section>{% endif %}
+    <h2 class="h6 fw-bold mb-2">Accounts</h2><div class="row g-3 mb-4">
+      {% for label,value,icon in [('Registered users',counts.total_users,'bi-people'),('Job seekers',counts.job_seekers,'bi-person'),('Employers',counts.employers,'bi-building'),('Active users',counts.active_users,'bi-person-check'),('Suspended users',counts.suspended_users,'bi-person-slash')] %}
+      <div class="col-6 col-xl"><div class="stat-card h-100"><div class="stat-icon stat-icon-blue"><i class="bi {{ icon }}"></i></div><div><span class="text-muted small d-block">{{ label }}</span><h4 class="fw-bold mb-0">{{ value }}</h4></div></div></div>
+      {% endfor %}
+    </div>
+    <h2 class="h6 fw-bold mb-2">Job listings</h2><div class="row g-3 mb-4">
+      {% for label,value,icon in [('Total jobs',counts.total_jobs,'bi-briefcase'),('Active',counts.active_jobs,'bi-check-circle'),('Expired',counts.expired_jobs,'bi-clock-history'),('Closed',counts.closed_jobs,'bi-pause-circle')] %}
+      <div class="col-6 col-xl-3"><div class="stat-card h-100"><div class="stat-icon stat-icon-teal"><i class="bi {{ icon }}"></i></div><div><span class="text-muted small d-block">{{ label }}</span><h4 class="fw-bold mb-0">{{ value }}</h4></div></div></div>
+      {% endfor %}
+    </div>
+    <h2 class="h6 fw-bold mb-2">Applications</h2><div class="row g-3 mb-4">
+      {% for label,value,icon in [('All applications',counts.total_applications,'bi-collection'),('Last 7 days',counts.applications_7d,'bi-calendar-week'),('Last 30 days',counts.applications_30d,'bi-calendar-month')] %}
+      <div class="col-6 col-xl-4"><div class="stat-card h-100"><div class="stat-icon stat-icon-orange"><i class="bi {{ icon }}"></i></div><div><span class="text-muted small d-block">{{ label }}</span><h4 class="fw-bold mb-0">{{ value }}</h4></div></div></div>
+      {% endfor %}
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-6"><section class="portal-card h-100"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 fw-bold mb-0">Recent registrations</h2><a href="{{ url_for('admin_users') }}" class="small">View users</a></div>
+        {% if recent_users %}<div class="list-group list-group-flush">{% for user in recent_users %}<a class="list-group-item px-0 d-flex justify-content-between gap-2 text-decoration-none" href="{{ url_for('admin_user_detail', user_id=user.id) }}"><span><strong>{{ user.name }}</strong><small class="d-block text-muted">{{ user.email }} · {{ user.created_at.strftime('%b %d, %Y') }}</small></span><span class="badge {{ 'bg-success' if user.is_active else 'bg-secondary' }} align-self-center">{{ 'Active' if user.is_active else 'Suspended' }}</span></a>{% endfor %}</div>{% else %}<p class="text-muted small">No registrations found.</p>{% endif %}
+      </section></div>
+      <div class="col-lg-6"><section class="portal-card h-100"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 fw-bold mb-0">Recent job postings</h2><a href="{{ url_for('admin_jobs') }}" class="small">Moderate listings</a></div>
+        {% if recent_jobs %}<div class="list-group list-group-flush">{% for job in recent_jobs %}<div class="list-group-item px-0 d-flex justify-content-between gap-2"><span><strong>{{ job.job_title }}</strong><small class="d-block text-muted">{{ job.company_name }} · {{ job.posted_date.strftime('%b %d, %Y') }}</small></span>{% if job.is_expired %}<span class="badge bg-warning text-dark align-self-center">Expired</span>{% elif job.is_active %}<span class="badge bg-success align-self-center">Active</span>{% else %}<span class="badge bg-secondary align-self-center">Closed</span>{% endif %}</div>{% endfor %}</div>{% else %}<p class="text-muted small">No job postings found.</p>{% endif %}
+      </section></div>
+      <div class="col-12"><section class="portal-card"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 fw-bold mb-0">Recent admin actions</h2><a href="{{ url_for('admin_audit_logs') }}" class="small">Full audit log</a></div>{% if recent_audit %}<div class="table-responsive"><table class="table portal-table mb-0"><thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Target</th></tr></thead><tbody>{% for log in recent_audit %}<tr><td>{{ log.created_at.strftime('%b %d, %Y %H:%M') }}</td><td>{{ log.admin_name }}</td><td>{{ log.action_type|replace('_',' ')|title }}</td><td>{{ log.entity_type|title }} #{{ log.target_id }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="small text-muted mb-0">No admin actions recorded yet.</p>{% endif %}</section></div>
+    </div>
+  </div></main>
 </div>
 {% endblock %}

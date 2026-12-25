@@ -1,108 +1,32 @@
 {% extends 'base.html' %}
-{% block title %}Manage Job Postings - Admin Control Panel{% endblock %}
-
+{% block title %}Job Moderation - Admin{% endblock %}
 {% block content %}
 <div class="dashboard-layout">
-    <!-- Sidebar -->
-    <aside class="dashboard-sidebar">
-        <div class="sidebar-heading">Admin Management</div>
-        <nav class="nav flex-column">
-            <a class="sidebar-nav-link" href="{{ url_for('admin_dashboard') }}">
-                <i class="bi bi-speedometer2"></i> Portal Overview
-            </a>
-            <a class="sidebar-nav-link" href="{{ url_for('admin_users') }}">
-                <i class="bi bi-people"></i> Manage Users
-            </a>
-            <a class="sidebar-nav-link active" href="{{ url_for('admin_jobs') }}">
-                <i class="bi bi-briefcase"></i> Manage Jobs
-            </a>
-            <a class="sidebar-nav-link" href="{{ url_for('admin_applications') }}">
-                <i class="bi bi-journal-text"></i> All Applications
-            </a>
-            <hr class="my-3 text-muted">
-            <form method="POST" action="{{ url_for('logout') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
-            </form>
-        </nav>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="dashboard-content">
-        <div class="container-fluid p-0">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h3 class="fw-bold mb-1">Moderate Job Postings</h3>
-                    <p class="text-muted small mb-0">Oversee active job listings across all employers and remove inappropriate postings.</p>
-                </div>
-                <div>
-                    <span class="badge bg-light text-dark border p-2">Total Listings: <strong>{{ jobs|length }}</strong></span>
-                </div>
-            </div>
-
-            <div class="portal-card p-0 overflow-hidden">
-                <div class="table-responsive">
-                    <table class="table portal-table mb-0">
-                        <thead>
-                            <tr>
-                                <th>Job ID</th>
-                                <th>Job Title</th>
-                                <th>Employer / Company</th>
-                                <th>Type & Location</th>
-                                <th>Posted Date</th>
-                                <th>Status</th>
-                                <th class="text-end">Moderation</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for j in jobs %}
-                                <tr>
-                                    <td>#{{ j.id }}</td>
-                                    <td>
-                                        <a href="{{ url_for('job_details', job_id=j.id) }}" class="fw-bold text-decoration-none text-dark" target="_blank">
-                                            {{ j.job_title }}
-                                        </a>
-                                        {% if j.salary %}<small class="text-muted d-block">{{ j.salary }}</small>{% endif %}
-                                    </td>
-                                    <td>
-                                        <div class="fw-semibold text-primary"><i class="bi bi-building"></i> {{ j.company_name or 'N/A' }}</div>
-                                        <small class="text-muted">Employer ID #{{ j.employer_id }}</small>
-                                    </td>
-                                    <td>
-                                        <span>{{ j.location }}</span>
-                                        <span class="badge bg-light text-secondary border d-block mt-1" style="width: fit-content;">{{ j.employment_type }}</span>
-                                    </td>
-                                    <td>
-                                        <small class="text-muted">{{ j.posted_date.strftime('%b %d, %Y') if j.posted_date else 'N/A' }}</small>
-                                    </td>
-                                    <td>
-                                        {% if j.is_active == 1 %}
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
-                                        {% else %}
-                                            <span class="badge bg-secondary-subtle text-secondary border">Closed</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-end">
-                                        <div class="d-inline-flex gap-1">
-                                            <a href="{{ url_for('job_details', job_id=j.id) }}" class="btn btn-sm btn-outline-custom" target="_blank" title="Preview Listing">
-                                                <i class="bi bi-eye"></i>
-                                            </a>
-                                            <!-- Remove Inappropriate Job -->
-                                            <form method="POST" action="{{ url_for('admin_delete_job', job_id=j.id) }}" class="confirm-action d-inline" data-confirm="Are you sure you want to permanently delete this job posting?">
-                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove Job">
-                                                    <i class="bi bi-trash"></i> Delete
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </main>
+  <aside class="dashboard-sidebar"><div class="sidebar-heading">Admin Control Center</div><nav class="nav flex-column">
+    <a class="sidebar-nav-link" href="{{ url_for('admin_dashboard') }}">Overview</a><a class="sidebar-nav-link" href="{{ url_for('admin_users') }}">Users</a><a class="sidebar-nav-link active" href="{{ url_for('admin_jobs') }}">Job moderation</a><a class="sidebar-nav-link" href="{{ url_for('admin_applications') }}">Applications</a><a class="sidebar-nav-link" href="{{ url_for('admin_audit_logs') }}">Audit log</a>
+  </nav></aside>
+  <main class="dashboard-content"><div class="container-fluid p-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4"><div><h1 class="h3 fw-bold mb-1">Job listing moderation</h1><p class="text-muted small mb-0">Review listings and apply reversible administrative controls.</p></div><span class="badge bg-light text-dark border">{{ total }} listings</span></div>
+    <section class="portal-card mb-4"><form method="get" action="{{ url_for('admin_jobs') }}" class="row g-2 align-items-end">
+      <div class="col-md-6"><label class="form-label small fw-semibold" for="job-search">Title, company, or employer email</label><input class="form-control" id="job-search" name="q" value="{{ search }}" maxlength="100" placeholder="Search listings"></div>
+      <div class="col-md-2"><label class="form-label small fw-semibold" for="job-state">Listing status</label><select class="form-select" id="job-state" name="state"><option value="">All</option>{% for value,label in [('active','Active'),('expired','Expired'),('closed','Closed')] %}<option value="{{ value }}" {% if state == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-md-2"><label class="form-label small fw-semibold" for="job-flag">Moderation</label><select class="form-select" id="job-flag" name="flag"><option value="">All</option><option value="flagged" {% if flag == 'flagged' %}selected{% endif %}>Flagged</option><option value="clear" {% if flag == 'clear' %}selected{% endif %}>Not flagged</option></select></div>
+      <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary-custom flex-grow-1" type="submit">Filter</button><a class="btn btn-outline-custom" href="{{ url_for('admin_jobs') }}">Clear</a></div>
+    </form></section>
+    {% if jobs %}<div class="d-grid gap-3">{% for job in jobs %}<article class="portal-card">
+      <div class="d-flex flex-wrap justify-content-between gap-3"><div class="flex-grow-1"><div class="d-flex flex-wrap align-items-center gap-2"><h2 class="h5 fw-bold mb-0">{{ job.job_title }}</h2><span class="badge {{ 'bg-danger' if job.moderation_state == 'flagged' else 'bg-light text-dark border' }}">{{ job.moderation_state|title }}</span>{% if not job.is_active %}<span class="badge bg-secondary">Closed</span>{% elif job.expires_at and job.expires_at <= now %}<span class="badge bg-warning text-dark">Expired</span>{% else %}<span class="badge bg-success">Active</span>{% endif %}</div>
+        <p class="small text-muted mt-2 mb-1">{{ job.company_name }} · {{ job.location or 'Location not specified' }} · Employer: {{ job.employer_email }}</p><p class="small text-muted mb-2">Posted {{ job.posted_date.strftime('%b %d, %Y') if job.posted_date else 'date unavailable' }}{% if job.expires_at %} · Expires {{ job.expires_at.strftime('%b %d, %Y') }}{% endif %}</p>
+        <div class="small mb-2"><strong>Employment:</strong> {{ job.employment_type or 'Not specified' }}{% if job.salary %} · <strong>Salary:</strong> {{ job.salary }}{% endif %}{% if job.qualification %} · <strong>Qualification:</strong> {{ job.qualification }}{% endif %}</div>
+        <details class="small mb-3"><summary class="fw-semibold">Listing details</summary><div class="mt-2"><h3 class="h6">Description</h3><p class="text-break">{{ job.job_description }}</p><h3 class="h6">Required skills</h3><p>{{ job.required_skills or 'Not specified' }}</p></div></details>
+        {% if job.moderation_notes %}<div class="alert alert-light border py-2 small mb-0"><strong>Private admin note:</strong> {{ job.moderation_notes }}</div>{% endif %}
+      </div><div class="d-flex flex-column align-items-stretch gap-2" style="min-width: 220px">
+        <a class="btn btn-sm btn-outline-custom" href="{{ url_for('job_details', job_id=job.id) }}" target="_blank" rel="noopener">View public listing</a>
+        <form method="post" action="{{ url_for('admin_job_status', job_id=job.id) }}" onsubmit="return confirm('{{ 'Close' if job.is_active else 'Reactivate' }} this listing?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ 'close' if job.is_active else 'reactivate' }}"><label class="form-label small" for="expiry-{{ job.id }}">New expiry date (optional)</label><input class="form-control form-control-sm mb-2" id="expiry-{{ job.id }}" name="expires_on" type="date"><input class="form-control form-control-sm mb-2" name="reason" maxlength="500" placeholder="Optional audit reason"><button class="btn btn-sm {{ 'btn-outline-danger' if job.is_active else 'btn-outline-success' }} w-100" type="submit">{{ 'Close listing' if job.is_active else 'Reactivate listing' }}</button></form>
+        <form method="post" action="{{ url_for('admin_update_job_moderation', job_id=job.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="form-label small" for="moderation-{{ job.id }}">Moderation state</label><select class="form-select form-select-sm mb-2" id="moderation-{{ job.id }}" name="moderation_state">{% for value in ['clear','flagged','reviewed'] %}<option value="{{ value }}" {% if job.moderation_state == value %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select><label class="form-label small" for="notes-{{ job.id }}">Private admin notes</label><textarea class="form-control form-control-sm mb-2" id="notes-{{ job.id }}" name="private_notes" rows="3" maxlength="5000">{{ job.moderation_notes or '' }}</textarea><input class="form-control form-control-sm mb-2" name="reason" maxlength="500" placeholder="Optional audit reason"><button class="btn btn-sm btn-primary-custom w-100" type="submit">Save moderation</button></form>
+        <a class="small text-center" href="{{ url_for('admin_audit_logs', entity='job', target_id=job.id) }}">View listing audit history</a>
+      </div></div>
+    </article>{% endfor %}</div>{% else %}<div class="portal-card text-center p-5"><i class="bi bi-briefcase fs-1 text-primary"></i><h2 class="h5 mt-3">No listings match these filters</h2><p class="text-muted mb-0">Try another search or clear the filters.</p></div>{% endif %}
+    {% if pages > 1 %}<nav class="mt-4" aria-label="Job pages"><ul class="pagination justify-content-center">{% if page > 1 %}<li class="page-item"><a class="page-link" href="{{ url_for('admin_jobs', q=search, state=state, flag=flag, page=page-1) }}">Previous</a></li>{% endif %}<li class="page-item disabled"><span class="page-link">Page {{ page }} of {{ pages }}</span></li>{% if page < pages %}<li class="page-item"><a class="page-link" href="{{ url_for('admin_jobs', q=search, state=state, flag=flag, page=page+1) }}">Next</a></li>{% endif %}</ul></nav>{% endif %}
+  </div></main>
 </div>
 {% endblock %}

@@ -4,7 +4,7 @@
 ---
 
 ### 1. Project Overview
-The **Smart Job Search and Recruitment Portal** is a web-based recruitment management platform engineered using Python Flask, MySQL, and modern front-end technologies (HTML5, CSS3, Bootstrap 5, and vanilla JavaScript). The platform bridges the communication and coordination gap between job seekers seeking career opportunities and employers searching for qualified candidates, overseen by an authorized system administrator.
+The **Smart Job Search and Recruitment Portal** is a web-based recruitment management platform engineered using Python Flask, SQLite, and modern front-end technologies (HTML5, CSS3, Bootstrap 5, and vanilla JavaScript). The platform bridges the communication and coordination gap between job seekers seeking career opportunities and employers searching for qualified candidates, overseen by an authorized system administrator.
 
 Designed specifically as an academic-grade full-stack project, the system adheres strictly to clean architectural principles, role-based access control (RBAC), database normalization, parameterized SQL queries, secure password hashing, and server-side file verification.
 
@@ -35,9 +35,9 @@ In traditional and uncoordinated recruitment setups:
 - CLI-governed setup script for Administrator creation (no public admin registration).
 - Candidate profile management with education, skills, experience, and PDF resume upload.
 - Employer company profile management with industry, website, and description.
-- Job posting, editing, deletion, and applicant counting.
+- Job posting, editing, reversible closure, and applicant counting.
 - Applicant evaluation and status progression by employers.
-- Admin dashboard displaying platform-wide counts, user deactivation/deletion, job moderation, and application audits.
+- Admin dashboard displaying platform-wide counts, reversible user suspension, job moderation, and application audits.
 - Custom error pages (`403 Forbidden`, `404 Not Found`, `500 Internal Server Error`).
 
 #### Out-of-Scope (Deliberate Architectural Decisions):
@@ -64,12 +64,12 @@ In traditional and uncoordinated recruitment setups:
 #### Hardware Requirements:
 - **Processor**: Dual-Core x86/x64 processor (Intel Core i3/i5/i7 or AMD Ryzen equivalent).
 - **RAM**: Minimum 4 GB RAM (8 GB recommended).
-- **Storage**: Minimum 500 MB free hard drive space for runtime logs, uploads, and MySQL database files.
+- **Storage**: Minimum 500 MB free hard drive space for runtime files, uploads, and the local SQLite database.
 
 #### Software Requirements:
 - **Operating System**: Microsoft Windows 10 / 11 (64-bit).
 - **Runtime Environment**: Python 3.10+ (Tested on Python 3.11.5).
-- **Database Server**: MySQL 8.0 or MariaDB (via XAMPP / MySQL Server 8.0).
+- **Database**: SQLite, included with Python; no separate database server is required.
 - **Web Browser**: Google Chrome, Mozilla Firefox, Microsoft Edge, or Safari.
 
 ---
@@ -77,8 +77,8 @@ In traditional and uncoordinated recruitment setups:
 ### 7. Technology Stack
 
 - **Backend Framework**: Python Flask 3.1.3 (WSGI micro-framework).
-- **Database Driver**: PyMySQL 1.2.4 (pure-Python MySQL client).
-- **Database Engine**: MySQL 8.0 / InnoDB with UTF-8 (`utf8mb4`) encoding.
+- **Database Driver**: Python standard-library `sqlite3` module.
+- **Database Engine**: SQLite file database with foreign-key enforcement and WAL mode.
 - **Security & Hashing**: Werkzeug 3.1.9 (`generate_password_hash`, `check_password_hash`, `secure_filename`).
 - **Configuration Management**: `python-dotenv` 1.0.1 (environment variable isolation).
 - **Frontend Presentation**: HTML5, CSS3, Bootstrap 5.3.3, Bootstrap Icons 1.11.3, Jinja2 Templates.
@@ -95,14 +95,14 @@ flowchart TD
     Controller["Flask Controller & Routes (app.py)"]
     AuthDecorator["RBAC Decorator (@role_required)"]
     DBLayer["Parameterized Database Layer (database.py)"]
-    MySQLDB[("MySQL Database (smart_job_portal)")]
+    SQLiteDB[("SQLite Database File")]
     FileSystem["Secure File Storage (uploads/resumes/)"]
 
     Client -->|HTTP GET/POST Requests| Controller
     Controller -->|Session / Role Validation| AuthDecorator
     AuthDecorator -->|Authorized Execution| Controller
     Controller -->|Parameterized SQL Queries| DBLayer
-    DBLayer -->|CRUD Operations| MySQLDB
+    DBLayer -->|CRUD Operations| SQLiteDB
     Controller -->|Validated PDF Writes / Reads| FileSystem
     Controller -->|Rendered Jinja2 Templates| Client
 ```
@@ -111,7 +111,7 @@ flowchart TD
 
 ### 9. Database Schema & Tables
 
-The schema is normalized to 3NF (Third Normal Form) and consists of five core tables:
+The SQLite schema defines 21 tables for account/profile, jobs and applications, resume tools, external job cache, alerts, application history, interviews, moderation, audit, and notification preferences. The following ER diagram focuses on the core account/job/application relationships:
 
 ```mermaid
 erDiagram
@@ -211,8 +211,8 @@ flowchart TD
     P5 -->|Set Status| D5
     
     ADM([Administrator]) -->|Manage Records| P6[6.0 Administrative Oversight]
-    P6 -->|Deactivate / Delete| D1[(users)]
-    P6 -->|Delete Posting| D4
+    P6 -->|Suspend / Reactivate| D1[(users)]
+    P6 -->|Close / Reactivate| D4
 ```
 
 ---
@@ -240,7 +240,7 @@ flowchart LR
     subgraph AdminActions ["Administrator"]
         UC12["Login (Pre-seeded / Script)"]
         UC13["View Platform Analytics Cards"]
-        UC14["Deactivate / Delete Users"]
+        UC14["Suspend / Reactivate Users"]
         UC15["Remove Inappropriate Jobs"]
         UC16["Audit All Platform Applications"]
     end
@@ -271,7 +271,7 @@ The platform includes an automated end-to-end test suite (`test_e2e.py`) verifyi
 
 #### Prerequisites:
 1. Ensure Python 3.10+ is installed on your Windows machine.
-2. Ensure MySQL Server or XAMPP MySQL is installed and running.
+2. No database server is required; Python includes SQLite.
 
 #### Step 1: Clone or Navigate to the Workspace
 Open PowerShell or Command Prompt:
@@ -290,22 +290,13 @@ python -m venv venv
 python -m pip install -r requirements.txt
 ```
 
-#### Step 4: Configure Database
-1. Make sure your MySQL server is running (Port 3306 or 3307 as configured in `.env`).
-2. Verify or edit `.env`:
-   ```ini
-   DB_HOST=127.0.0.1
-   DB_PORT=3307
-   DB_USER=root
-   DB_PASSWORD=
-   DB_NAME=smart_job_portal
-   SECRET_KEY=smart_job_portal_super_secret_academic_key_2026
-   ```
-3. Initialize the database schema:
+#### Step 4: Configure and Initialize SQLite
+1. Optionally copy `.env.example` to `.env` and set `DATABASE_PATH` to a local SQLite file path.
+2. Apply the complete schema explicitly from the project root:
    ```powershell
-   mysql -u root -P 3307 < schema.sql
+   python .\scripts\initialize_database.py
    ```
-   *(Or run `python -c "import database"` or run the tables query)*
+   Flask does not initialize or migrate schema at startup. Existing MySQL files and the legacy SQL dump are not modified or imported; migrating old MySQL records requires a separate conversion process.
 
 #### Step 5: Create Administrator Account
 Run the interactive admin creation CLI:
@@ -330,7 +321,7 @@ Open your browser and navigate to: **`http://127.0.0.1:5000`**
 ### 14. Conclusion & Future Enhancements
 
 #### Conclusion:
-The **Smart Job Search and Recruitment Portal** demonstrates the successful implementation of an academic web application using Flask, MySQL, and modern front-end technologies. The system enforces zero placeholder pages, guarantees real database persistence with parameterized queries, prevents duplicate applications, and delivers role-tailored dashboards.
+The **Smart Job Search and Recruitment Portal** demonstrates the successful implementation of an academic web application using Flask, SQLite, and modern front-end technologies. The system uses parameterized queries, prevents duplicate applications, and delivers role-tailored dashboards.
 
 #### Future Enhancements:
 1. **Automated Email Notifications**: Integrating SMTP to dispatch notification emails when application statuses are updated.

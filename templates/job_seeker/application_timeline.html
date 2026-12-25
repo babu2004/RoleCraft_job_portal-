@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Application Timeline - Smart Job Portal{% endblock %}
+{% block extra_css %}
+<style>
+  .timeline-wrap { max-width: 960px; }
+  .timeline { position: relative; list-style: none; padding: 0 0 0 1.5rem; margin: 0; }
+  .timeline::before { content: ''; position: absolute; left: .38rem; top: .45rem; bottom: .7rem; width: 2px; background: #dce6ed; }
+  .timeline-event { position: relative; padding: 0 0 1.5rem 1rem; }
+  .timeline-event::before { content: ''; position: absolute; left: -.98rem; top: .3rem; width: .75rem; height: .75rem; border-radius: 50%; background: #91a5b5; border: 2px solid #fff; box-shadow: 0 0 0 1px #91a5b5; }
+  .timeline-event.current::before { background: #16a085; box-shadow: 0 0 0 2px #16a085; }
+  .timeline-event-card { background: #fff; border: 1px solid #e1e8ed; border-radius: .65rem; padding: 1rem; box-shadow: 0 2px 8px rgba(25,45,65,.04); }
+  .timeline-time { color: #627282; font-size: .82rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container timeline-wrap py-4 py-lg-5">
+  <a class="small text-decoration-none" href="{{ url_for('jobseeker_application_tracker') }}"><i class="bi bi-arrow-left"></i> Back to tracker</a>
+  <div class="card border-0 shadow-sm mt-3 mb-4"><div class="card-body p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3"><div><span class="badge {{ 'bg-secondary' if application_type == 'external' else 'bg-primary' }}">{{ 'External' if application_type == 'external' else 'Portal' }} application</span><h1 class="h3 fw-bold mt-2 mb-1">{{ card.job_title }}</h1><p class="text-muted mb-0">{{ card.company_name }}</p></div><div class="text-md-end"><div class="small text-muted">Current status</div><span class="badge fs-6 {{ 'bg-success' if card.status == 'Offer' else 'bg-danger' if card.status == 'Rejected' else 'bg-primary' }}">{{ card.status }}</span></div></div>
+    <div class="small text-muted mt-3">Application created {{ created_at.strftime('%b %d, %Y at %H:%M') if created_at else 'date unavailable' }}</div>
+  </div></div>
+
+  <h2 class="h5 fw-bold mb-3">Status timeline</h2>
+  {% if events %}
+    <ol class="timeline">
+      {% for event in events %}
+      <li class="timeline-event {{ 'current' if loop.last else '' }}">
+        <article class="timeline-event-card">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><div><span class="fw-bold">{% if event.previous_status %}{{ event.previous_status }} <i class="bi bi-arrow-right mx-1"></i> {% endif %}{{ event.new_status }}</span>{% if loop.last %}<span class="badge bg-success-subtle text-success-emphasis ms-2">Latest event</span>{% endif %}</div><time class="timeline-time">{{ event.changed_at.strftime('%b %d, %Y at %H:%M') }}</time></div>
+          {% if not event.previous_status %}<div class="small text-muted mt-1">Initial status recorded</div>{% endif %}
+          {% if event.note %}<p class="mb-0 mt-2 small" style="white-space:pre-wrap">{{ event.note }}</p>{% endif %}
+        </article>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if not events[0].previous_status %}{% else %}<div class="alert alert-info small">This application predates status-history tracking. Earlier status changes are unavailable; the timeline starts with the first recorded transition.</div>{% endif %}
+  {% else %}
+    <div class="card border-0 shadow-sm"><div class="card-body p-4"><h3 class="h6 fw-bold">No status history recorded yet</h3><p class="text-muted mb-0">This application may predate status-history tracking. New applications and status changes from now on will appear here.</p></div></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,96 +1,90 @@
-# SMART JOB SEARCH AND RECRUITMENT PORTAL
-## Quick Setup Guide for New Laptop
+# Smart Job Portal
 
-This package contains the complete academic project ready to run on any Windows laptop with Python and MySQL.
+A Flask job portal using Python's built-in SQLite database. It includes seeker, employer, and admin workflows, external public job feeds, resume tools, application tracking, interviews, notifications, and analytics.
 
----
+## Requirements
 
-### Step 1: Install Python Dependencies
-Open PowerShell or Command Prompt in this folder and run:
-```powershell
-python -m pip install -r requirements.txt
-```
+- Python 3.10 or newer
+- No MySQL/MariaDB server is required
+- SQLite is included with Python
 
----
+Install the project dependencies:
 
-### Step 2: Set up MySQL Database
-Make sure MySQL or XAMPP is running on the laptop.
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
 
-1. Check your MySQL port in `.env` (default is standard MySQL port `3306` or XAMPP port `3307`).
-2. Import the database and all pre-existing records by running:
-```powershell
-mysql -u root -p < smart_job_portal_dump.sql
-```
-*(If your root user has no password, you can run: `mysql -u root < smart_job_portal_dump.sql`)*
+## Configure and initialize
 
----
+The default SQLite file is instance\smart_job_portal.sqlite3. The application creates its parent directory and opens the file on first use. Set DATABASE_PATH to choose another file. DATABASE_TIMEOUT and DATABASE_BUSY_TIMEOUT_MS control lock waits.
 
-### Step 3: Run the Application
-Start the Flask server:
-```powershell
-python app.py
-```
-Open your browser and navigate to:
-**http://127.0.0.1:5000**
+Copy .env.example to .env if you want persistent local settings. .env is ignored by Git. Production must provide a randomly generated SECRET_KEY of at least 32 characters and set FLASK_ENV=production.
 
----
+Apply the complete schema explicitly from the project root:
 
-### Demo Accounts Ready to Use
+    python .\scripts\initialize_database.py
 
-| Role | Email | Password | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Administrator** | `admin@smartjob.com` | `admin123` | Control panel, user management, moderation, audits |
-| **Employer** | `hr@apexsoftware.com` | `password123` | Post jobs, evaluate applicants, update statuses |
-| **Employer 2** | `v@gmail.com` | `password123` | Employer account created during testing |
-| **Job Seeker** | `alex_seeker@example.com` | `password123` | Profile, uploaded PDF resume, application tracking |
-| **Job Seeker 2** | `veera@gmail.com` | `password123` | Candidate account |
+This script creates missing tables, indexes, and triggers and verifies schema integrity. It does not drop tables or reset existing data. Flask startup never applies schema changes.
 
----
+For a specific file:
 
-### Helpful Utility Commands
-- **View all data stored in MySQL in terminal**: `python view_db.py`
-- **Run the automated test suite (verifies all 6 flows)**: `python test_e2e.py`
-- **Create or reset Administrator account**: `python create_admin.py`
-- **Re-seed demo jobs/companies**: `python seed_data.py`
+    python .\scripts\initialize_database.py --database "E:\data\smart_job_portal.sqlite3"
 
----
+To initialize a dedicated test file through the guarded test configuration:
 
-### Phase 1 Regression Tests (Isolated Database)
+    $env:TEST_DATABASE_PATH = (Join-Path $PWD "instance\smart_job_portal_test.sqlite3")
+    .\scripts\initialize_test_database.ps1
 
-The pytest suite requires a dedicated schema. It refuses to run if `TEST_DB_NAME` is missing or matches `DB_NAME`. It connects only with the `TEST_DB_*` settings below; do not point these values at the demo or production database.
+The test initializer refuses to use the configured application database.
 
-In one PowerShell session, set the test connection explicitly. Set the password in that session only; do not commit it:
+### Existing MySQL data
 
-```powershell
-$env:TEST_DB_NAME = "smart_job_portal_test"
-$env:TEST_DB_HOST = "127.0.0.1"
-$env:TEST_DB_PORT = "3306"
-$env:TEST_DB_USER = "root"
-$env:TEST_DB_PASSWORD = "<local test-account password>"
-$env:DB_NAME = "smart_job_portal"
-```
+The application no longer connects to MySQL. Existing MySQL databases and smart_job_portal_dump.sql are not modified or imported by this project. A new SQLite file starts empty; create an administrator with python .\create_admin.py and optionally add demo data with python .\seed_data.py. Copying old MySQL data requires a separate reviewed export, conversion, and import process. Do not point DATABASE_PATH at a MySQL data directory.
 
-Run the safe, repeatable initializer. It accepts only `smart_job_portal_test`, omits the two hard-coded database-selection statements from `schema.sql` without editing that file, imports the complete schema into the test database, then verifies the seven expected tables. MySQL prompts for the local account password; press Enter if it has none.
+## Run the application
 
-```powershell
-.\scripts\initialize_test_database.ps1
-```
+    python .\app.py
 
-Install the declared project dependencies in your local virtual environment, then run the suite:
+Open http://127.0.0.1:5000. The built-in development server runs with debug disabled. Use a production WSGI server for deployment.
 
-```powershell
-python -m pip install -r requirements.txt
-pytest -q
-```
+Optional setup commands:
 
-Each test creates uniquely named records and removes its `phase1-test-*` users during teardown. Resume files are written only to pytest's temporary directory. Configuration rejection tests run in subprocesses and do not connect to MySQL.
+    python .\create_admin.py
+    python .\seed_data.py
+    python .\view_db.py
 
-### External Job Feed Tables
+create_admin.py and seed_data.py use the configured SQLite file and require the schema to be initialized first.
 
-The public Jobicy and Remote OK feeds are cached in separate `external_jobs` and `external_job_sync` tables. Existing local `jobs` rows are not modified. On an existing installation, re-run the idempotent schema file against the application database to add the tables:
+## Tests
 
-```powershell
-mysql -u root -p < schema.sql
-```
+Tests create a new SQLite file under pytest's temporary directory for every test. They do not connect to the application database or any MySQL service.
 
-The application requests each provider at most once per hour and continues showing cached records if a provider is unavailable. External listings link directly to their source; Jobicy and Remote OK are attributed on the listing cards.
+    python -m pytest -q
+
+TestConfig requires an explicit TEST_DATABASE_PATH and rejects a path equal to DATABASE_PATH. The pytest fixture sets this to its isolated temporary file. Tests can therefore run without MySQL credentials, a server, or a persistent test schema.
+
+## Database design
+
+schema.sql defines the complete 21-table SQLite schema. It includes users and profiles, companies/jobs/applications, resumes and interview prep, external job cache and sync state, saved searches and alerts, application tracking/history, interview schedules/history/notifications, employer review metadata, admin moderation/audit logs, and notification preferences. Foreign-key enforcement is enabled on every application connection. SQLite WAL mode and a configurable busy timeout support concurrent portal requests.
+
+No schema migration is performed automatically when Flask starts. Back up an existing SQLite file before applying schema updates explicitly.
+
+## External job listings and alerts
+
+Jobicy and Remote OK are fetched from their public APIs without API keys or scraping. External posts are cached in SQLite and refreshed no more than once per hour. Provider failures leave the prior cache available.
+
+Saved-search alerts are processed by a standalone command:
+
+    python .\scripts\process_job_alerts.py
+
+It uses the configured application database. It is safe to schedule with Windows Task Scheduler; set the project root as Start in and use the virtual-environment Python executable. Daily Task Scheduler runs are sufficient because the processor enforces each saved search's daily or weekly cadence. No background thread is started by Flask.
+
+## Project files
+
+- app.py — Flask routes and role-aware workflows
+- database.py — SQLite connection lifecycle, row handling, and explicit schema initialization
+- config.py — environment and isolated test configuration
+- schema.sql — complete SQLite schema
+- ats_checker.py, resume_builder.py, resume_optimizer.py, resume_pdf.py — resume tools
+- job_recommendations.py, job_alerts.py, external_jobs.py — deterministic matching and public feed cache
+- tests/ — isolated pytest regression and mocked integration tests

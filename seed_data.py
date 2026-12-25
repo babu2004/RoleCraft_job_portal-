@@ -1,28 +1,10 @@
-import os
-import pymysql
+from config import Config
+from config import Config
+from database import connect_db
 from werkzeug.security import generate_password_hash
-from dotenv import load_dotenv
-
-load_dotenv()
-
-DB_HOST = os.getenv('DB_HOST', '127.0.0.1')
-DB_PORT = int(os.getenv('DB_PORT', 3306))
-DB_USER = os.getenv('DB_USER', 'root')
-DB_PASSWORD = os.getenv('DB_PASSWORD', '')
-DB_NAME = os.getenv('DB_NAME', 'smart_job_portal')
 
 def seed_demo_data():
-    conn = pymysql.connect(
-        host=DB_HOST,
-        port=DB_PORT,
-        user=DB_USER,
-        password=DB_PASSWORD,
-        database=DB_NAME,
-        charset='utf8mb4',
-        autocommit=False
-    )
-    cursor = conn.cursor()
-
+    conn = connect_db(Config.DATABASE_PATH, Config.DATABASE_TIMEOUT, Config.DATABASE_BUSY_TIMEOUT_MS)
     try:
         pw_hash = generate_password_hash('password123')
 
@@ -40,28 +22,29 @@ def seed_demo_data():
         ]
 
         employer_company_map = {}
-        for name, email, cname, desc, ind, loc, web in employers:
-            cursor.execute("SELECT id FROM users WHERE email = %s;", (email,))
+        with conn.cursor() as cursor:
+          for name, email, cname, desc, ind, loc, web in employers:
+            cursor.execute("SELECT id FROM users WHERE email = ?;", (email,))
             u = cursor.fetchone()
             if not u:
                 cursor.execute(
-                    "INSERT INTO users (name, email, password, role, is_active) VALUES (%s, %s, %s, 'employer', 1);",
+                    "INSERT INTO users (name, email, password, role, is_active) VALUES (?, ?, ?, 'employer', 1);",
                     (name, email, pw_hash)
                 )
                 uid = cursor.lastrowid
                 cursor.execute(
-                    "INSERT INTO companies (employer_id, company_name, description, industry, location, website) VALUES (%s, %s, %s, %s, %s, %s);",
+                    "INSERT INTO companies (employer_id, company_name, description, industry, location, website) VALUES (?, ?, ?, ?, ?, ?);",
                     (uid, cname, desc, ind, loc, web)
                 )
                 cid = cursor.lastrowid
                 employer_company_map[cname] = cid
             else:
-                cursor.execute("SELECT id FROM companies WHERE employer_id = %s;", (u[0],))
+                cursor.execute("SELECT id FROM companies WHERE employer_id = ?;", (u[0],))
                 cid = cursor.fetchone()[0]
                 employer_company_map[cname] = cid
 
-        # 2. Seed Jobs
-        jobs_data = [
+          # 2. Seed Jobs
+          jobs_data = [
             ('Apex Software Innovations', 'Full Stack Python Developer', 
              'We are seeking an enthusiastic Full Stack Developer skilled in Python, Flask, and relational databases. You will develop modern web interfaces, integrate RESTful APIs, and contribute to database schema optimizations.',
              'Python, Flask, MySQL, JavaScript, HTML5, Bootstrap', 'Bangalore / Hybrid', '₹8,00,000 - ₹12,00,000 PA', 'B.E. / B.Tech in CSE / IT', 'Full Time'),
@@ -76,14 +59,14 @@ def seed_demo_data():
              'HTML5, CSS3, Bootstrap 5, JavaScript, Figma', 'Mumbai / Remote', '₹7,00,000 - ₹10,00,000 PA', 'Any Graduate with UI Portfolio', 'Full Time')
         ]
 
-        for cname, title, desc, skills, loc, sal, qual, emp_type in jobs_data:
+          for cname, title, desc, skills, loc, sal, qual, emp_type in jobs_data:
             cid = employer_company_map.get(cname)
             if cid:
-                cursor.execute("SELECT id FROM jobs WHERE company_id = %s AND job_title = %s;", (cid, title))
+                cursor.execute("SELECT id FROM jobs WHERE company_id = ? AND job_title = ?;", (cid, title))
                 if not cursor.fetchone():
                     cursor.execute("""
                         INSERT INTO jobs (company_id, job_title, job_description, required_skills, location, salary, qualification, employment_type, is_active)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 1);
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1);
                     """, (cid, title, desc, skills, loc, sal, qual, emp_type))
 
         conn.commit()

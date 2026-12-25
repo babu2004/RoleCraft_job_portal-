@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Interview Preparation - Smart Job Portal{% endblock %}
+{% block extra_css %}
+<style>
+    .interview-wrap { max-width: 1080px; }
+    .interview-question { border:1px solid #dfe6ec; border-radius:.65rem; background:#fff; }
+    .answer-framework { background:#f5f8fa; border-left:3px solid var(--teal); padding:.75rem 1rem; white-space:pre-wrap; }
+    .answer-editor { min-height:112px; }
+    .practice-progress { height:.7rem; }
+    .question-source { color:#607080; font-size:.84rem; }
+    .answer-print { display:none; white-space:pre-wrap; }
+    @media print {
+        nav, footer, .no-print, .answer-editor, .practice-checkbox, .answer-actions, .flash-container { display:none!important; }
+        body, .interview-question { background:#fff!important; box-shadow:none!important; }
+        .answer-print { display:block!important; border:1px solid #bbb; padding:.6rem; min-height:2rem; }
+        .interview-question { break-inside:avoid; }
+        .answer-framework { background:#fff!important; }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container interview-wrap py-4 py-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div><a class="small text-decoration-none" href="{{ url_for('jobseeker_dashboard') }}"><i class="bi bi-arrow-left"></i> Dashboard</a><h1 class="h2 fw-bold mt-3 mb-2">Interview Preparation</h1><p class="text-muted mb-0">Prepare for a target role using your saved resume and your own answers.</p></div>
+        {% if current %}<button class="btn btn-outline-custom no-print mt-4" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print preparation summary</button>{% endif %}
+    </div>
+
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    {% if not has_resume %}
+    <div class="card border-0 shadow-sm"><div class="card-body p-4"><h2 class="h5 fw-bold">Start with your resume</h2><p class="text-muted">Save a resume first so questions can use your own projects, experience, and skills.</p><a class="btn btn-primary-custom" href="{{ url_for('jobseeker_resume_builder') }}">Open Resume Builder</a></div></div>
+    {% else %}
+    <section class="card border-0 shadow-sm mb-4 no-print">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><h2 class="h5 fw-bold mb-1">Target job</h2><p class="text-muted small mb-0">Preparing the same description refreshes question prompts and retains answers for matching questions.</p></div><a class="small" href="{{ url_for('jobseeker_resume_builder') }}">Edit saved resume</a></div>
+            {% if preparations %}<div class="mb-3"><span class="form-label small fw-semibold">Saved preparations</span><div class="d-flex flex-wrap gap-2">{% for item in preparations %}<a class="btn btn-sm {{ 'btn-primary-custom' if current and current.id == item.id else 'btn-outline-custom' }}" href="{{ url_for('jobseeker_interview_prep', prep=item.id) }}">{{ item.job_description[:70] }}{% if item.job_description|length > 70 %}…{% endif %}</a>{% endfor %}</div></div>{% endif %}
+            <form method="POST" action="{{ url_for('jobseeker_interview_prep') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="job_description" class="form-label fw-semibold">Paste a target job description</label>
+                <textarea class="form-control mb-3" id="job_description" name="job_description" rows="7" maxlength="30000" required>{{ target_job_description }}</textarea>
+                <button class="btn btn-primary-custom" type="submit" name="action" value="prepare"><i class="bi bi-lightbulb me-1"></i> Prepare questions</button>
+            </form>
+        </div>
+    </section>
+
+    {% if current and practice_data %}
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-2"><div><h2 class="h5 fw-bold mb-1">Practice progress</h2><p class="text-muted small mb-0">{{ practiced_count }} of {{ total_questions }} questions marked practiced</p></div><strong>{{ progress_percent }}%</strong></div>
+            <div class="progress practice-progress" role="progressbar" aria-label="Practice progress" aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ progress_percent }}%; background:var(--teal)"></div></div>
+        </div>
+    </section>
+
+    {% if total_questions == 0 %}<div class="alert alert-info">No questions were generated. Try a job description with more detail.</div>{% endif %}
+    <form method="POST" action="{{ url_for('jobseeker_interview_prep') }}" id="practice-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save"><input type="hidden" name="prep_id" value="{{ current.id }}">
+        {% for category_key,category_label in category_labels %}
+            {% set questions = question_groups.get(category_key, []) %}
+            <section class="mb-4" aria-label="{{ category_label }}">
+                <h2 class="h4 fw-bold mb-3">{{ category_label }}</h2>
+                {% if questions %}
+                    {% for question in questions %}
+                    {% set answer = practice_data.answers.get(question.id, {}) %}
+                    <article class="interview-question p-3 p-md-4 mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><h3 class="h5 fw-bold mb-1">{{ question.question }}</h3><div class="question-source">{{ question.source }}</div></div><label class="form-check practice-checkbox d-flex align-items-center gap-2"><input class="form-check-input mt-0" type="checkbox" name="practiced" value="{{ question.id }}" {% if answer.get('practiced') %}checked{% endif %}><span class="small fw-semibold">Practiced</span></label></div>
+                        <h4 class="h6 fw-bold">Answer preparation</h4><div class="answer-framework mb-3">{{ question.framework }}</div>
+                        <label class="form-label fw-semibold" for="answer-{{ question.id }}">Your answer / notes</label>
+                        <textarea class="form-control answer-editor" id="answer-{{ question.id }}" name="answer_{{ question.id }}" maxlength="5000" placeholder="Write your own truthful answer or talking points...">{{ answer.get('text', '') }}</textarea>
+                        <div class="answer-print">{{ answer.get('text') or 'No answer notes saved.' }}</div>
+                    </article>
+                    {% endfor %}
+                {% else %}<div class="alert alert-light border">No questions in this category for the current resume and job description.</div>{% endif %}
+            </section>
+        {% endfor %}
+        <div class="d-flex gap-2 answer-actions no-print"><button class="btn btn-primary-custom" type="submit"><i class="bi bi-save me-1"></i> Save answers and progress</button><button class="btn btn-outline-custom" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print summary</button></div>
+    </form>
+    {% elif current %}<div class="alert alert-warning">This preparation does not contain readable question data. Prepare questions again for this description.</div>{% endif %}
+    {% endif %}
+</div>
+{% endblock %}

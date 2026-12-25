@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Resume Builder - Smart Job Portal{% endblock %}
+{% block extra_css %}
+<style>
+    .resume-builder-wrap { max-width: 1240px; }
+    .resume-preview { background:#fff; border:1px solid #d9e1e8; box-shadow:0 8px 30px rgba(25,45,65,.08); padding:2rem; min-height:460px; color:#253746; }
+    .resume-preview h2 { color:#18324b; border-bottom:2px solid #18324b; padding-bottom:.35rem; font-size:1rem; text-transform:uppercase; letter-spacing:.06em; margin-top:1.3rem; }
+    .resume-preview.modern { border-top:7px solid #0f7891; }
+    .resume-preview.modern h1,.resume-preview.modern h2 { color:#0f6177; }
+    .resume-preview h1 { font-size:1.8rem; margin-bottom:.35rem; }
+    .resume-preview .preview-contact { color:#607080; font-size:.9rem; }
+    .resume-preview .preview-entry { margin:.8rem 0; }
+    .resume-preview .preview-entry h3 { font-size:1rem; margin-bottom:.15rem; }
+    .resume-preview .preview-muted { color:#64748b; font-size:.9rem; }
+    .resume-entry-card { border:1px solid #e1e7ec; border-radius:.5rem; padding:1rem; margin-bottom:.75rem; background:#fbfcfd; }
+    @media (max-width: 767px) { .resume-preview { padding:1.25rem; } }
+</style>
+{% endblock %}
+{% macro entry_input(section, key, label, entry, textarea=false) -%}
+<div class="col-md-6">
+    <label class="form-label small fw-semibold">{{ label }}</label>
+    {% if textarea %}<textarea class="form-control" rows="3" name="{{ section }}_{{ key }}" maxlength="3000">{{ entry.get(key, '') }}</textarea>
+    {% else %}<input class="form-control" name="{{ section }}_{{ key }}" value="{{ entry.get(key, '') }}" maxlength="300" autocomplete="off">{% endif %}
+</div>
+{%- endmacro %}
+{% block content %}
+<div class="container resume-builder-wrap py-4 py-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div><a class="small text-decoration-none" href="{{ url_for('jobseeker_dashboard') }}"><i class="bi bi-arrow-left"></i> Dashboard</a><h1 class="h2 fw-bold mt-3 mb-2">Resume Builder</h1><p class="text-muted mb-0">Build and preview your resume. Only information you enter is included.</p></div>
+        {% if saved %}<a class="btn btn-outline-custom mt-4" href="{{ url_for('jobseeker_resume_builder_pdf') }}"><i class="bi bi-file-earmark-pdf me-1"></i> Download PDF</a>{% endif %}
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-7">
+            <div class="portal-card p-4">
+                <form method="POST" action="{{ url_for('jobseeker_resume_builder') }}" id="resume-builder-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3"><h2 class="h5 fw-bold mb-0">Contact information</h2><span class="small text-muted">Prefilled from your profile</span></div>
+                    <div class="row g-3 mb-4">
+                        {% for key,label,type in [('name','Full name','text'),('email','Email','email'),('phone','Phone','text'),('location','Location','text'),('website','Website','text')] %}
+                        <div class="col-md-6"><label for="contact-{{ key }}" class="form-label">{{ label }}</label><input class="form-control" type="{{ type }}" id="contact-{{ key }}" name="{{ key }}" value="{{ resume_data.contact.get(key, '') }}" maxlength="{{ 150 if key == 'email' else 100 }}" {% if key == 'name' %}required{% endif %}></div>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-4"><label for="summary" class="form-label fw-semibold">Professional summary</label><textarea class="form-control" id="summary" name="summary" rows="4" maxlength="3000" placeholder="Summarize your experience and professional focus">{{ resume_data.summary }}</textarea></div>
+
+                    {% for section,title,fields in [
+                        ('education','Education',[('school','School'),('credential','Degree or credential'),('location','Location'),('dates','Dates'),('details','Details')]),
+                        ('experience','Work experience',[('title','Job title'),('company','Company'),('location','Location'),('dates','Dates'),('details','Responsibilities and results')]),
+                        ('projects','Projects',[('name','Project name'),('technologies','Tools or technologies'),('link','Project link'),('details','Project details')])
+                    ] %}
+                    <section class="mb-4" aria-label="{{ title }} entries">
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3"><h2 class="h5 fw-bold mb-0">{{ title }}</h2><button class="btn btn-sm btn-outline-primary" type="button" data-add-entry="{{ section }}"><i class="bi bi-plus-lg"></i> Add</button></div>
+                        <div data-entry-list="{{ section }}">
+                            {% set entries = resume_data.get(section) or [{}] %}
+                            {% for entry in entries %}
+                            <div class="resume-entry-card" data-entry-card>
+                                <div class="row g-3">
+                                    {% for field,label in fields %}{{ entry_input(section, field, label, entry, field == 'details') }}{% endfor %}
+                                </div>
+                                <div class="text-end mt-2"><button type="button" class="btn btn-sm btn-link text-danger" data-remove-entry>Remove entry</button></div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+                    {% endfor %}
+
+                    <div class="mb-4"><label for="skills" class="form-label fw-semibold">Skills</label><input class="form-control" id="skills" name="skills" value="{{ resume_data.skills|join(', ') }}" maxlength="2000" placeholder="Separate skills with commas"></div>
+                    <div class="mb-4"><label for="template" class="form-label fw-semibold">Resume template</label><select class="form-select" name="template" id="template"><option value="classic" {% if template == 'classic' %}selected{% endif %}>Classic — clean and traditional</option><option value="modern" {% if template == 'modern' %}selected{% endif %}>Modern — teal accent</option></select></div>
+                    <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary-custom" type="submit"><i class="bi bi-save me-1"></i> Save resume</button>{% if saved %}<a class="btn btn-outline-custom" href="{{ url_for('jobseeker_resume_builder_pdf') }}"><i class="bi bi-download me-1"></i> Download PDF</a>{% endif %}</div>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 fw-bold mb-0">Resume preview</h2><span class="small text-muted">{{ 'Saved resume' if saved else 'Profile prefill' }}</span></div>
+            <article class="resume-preview {{ template }}" aria-label="Resume preview">
+                <h1>{{ resume_data.contact.get('name') or 'Your Name' }}</h1>
+                <div class="preview-contact">{{ [resume_data.contact.get('email'),resume_data.contact.get('phone'),resume_data.contact.get('location'),resume_data.contact.get('website')]|select|join(' · ') }}</div>
+                {% if resume_data.summary %}<h2>Professional Summary</h2><p>{{ resume_data.summary }}</p>{% endif %}
+                {% for key,title in [('experience','Work Experience'),('education','Education'),('projects','Projects')] %}
+                    {% if resume_data.get(key) %}<h2>{{ title }}</h2>{% for item in resume_data.get(key) %}
+                    <div class="preview-entry"><h3>{{ item.get('title') or item.get('credential') or item.get('name') or item.get('school') }}</h3><div class="preview-muted">{{ [item.get('company'),item.get('school'),item.get('location'),item.get('dates'),item.get('technologies')]|select|join(' · ') }}</div>{% if item.get('details') %}<p class="mb-0 mt-1">{{ item.get('details') }}</p>{% endif %}</div>
+                    {% endfor %}{% endif %}
+                {% endfor %}
+                {% if resume_data.skills %}<h2>Skills</h2><p>{{ resume_data.skills|join(' · ') }}</p>{% endif %}
+            </article>
+            <p class="small text-muted mt-2">Preview and PDF contain only the information saved in this resume.</p>
+        </div>
+    </div>
+</div>
+<script>
+(() => {
+    const form = document.getElementById('resume-builder-form');
+    form.addEventListener('click', event => {
+        const add = event.target.closest('[data-add-entry]');
+        if (add) {
+            const list = form.querySelector(`[data-entry-list="${add.dataset.addEntry}"]`);
+            const copy = list.querySelector('[data-entry-card]').cloneNode(true);
+            copy.querySelectorAll('input, textarea').forEach(field => { field.value = ''; });
+            list.appendChild(copy);
+            return;
+        }
+        const remove = event.target.closest('[data-remove-entry]');
+        if (remove) {
+            const list = remove.closest('[data-entry-list]');
+            const cards = list.querySelectorAll('[data-entry-card]');
+            if (cards.length > 1) remove.closest('[data-entry-card]').remove();
+            else cards[0].querySelectorAll('input, textarea').forEach(field => { field.value = ''; });
+        }
+    });
+    document.getElementById('template').addEventListener('change', event => {
+        document.querySelector('.resume-preview').classList.toggle('modern', event.target.value === 'modern');
+        document.querySelector('.resume-preview').classList.toggle('classic', event.target.value === 'classic');
+    });
+})();
+</script>
+{% endblock %}

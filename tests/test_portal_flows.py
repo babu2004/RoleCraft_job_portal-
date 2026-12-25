@@ -16,7 +16,7 @@ def insert_job(connection, company_id, title):
         cursor.execute("""
             INSERT INTO jobs (company_id, job_title, job_description, required_skills, location,
                               salary, qualification, employment_type, is_active)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, 'Full Time', 1)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'Full Time', 1)
         """, (company_id, title, 'Test position for regression coverage', 'Python, Flask', 'Remote', '', ''))
         job_id = cursor.lastrowid
     connection.commit()
@@ -28,16 +28,16 @@ def test_job_seeker_registration_login_profile_application_and_status(
 ):
     employer_id = make_user(test_db, 'Test Employer', 'phase1-test-job-owner@example.test', 'employer')
     with test_db.cursor() as cursor:
-        cursor.execute('SELECT id FROM companies WHERE employer_id = %s', (employer_id,))
+        cursor.execute('SELECT id FROM companies WHERE employer_id = ?', (employer_id,))
         company_id = cursor.fetchone()['id']
     job_id = insert_job(test_db, company_id, 'Phase One Seeker Flow Role')
 
     response = register(client, token_for, unique_email, 'Phase One Seeker', 'job_seeker')
     assert response.status_code == 302
     with test_db.cursor() as cursor:
-        cursor.execute('SELECT id FROM users WHERE email = %s', (unique_email,))
+        cursor.execute('SELECT id FROM users WHERE email = ?', (unique_email,))
         registered_id = cursor.fetchone()['id']
-        cursor.execute('SELECT id FROM jobseeker_profiles WHERE user_id = %s', (registered_id,))
+        cursor.execute('SELECT id FROM jobseeker_profiles WHERE user_id = ?', (registered_id,))
         assert cursor.fetchone() is not None
     response = login(client, unique_email)
     assert response.status_code == 302
@@ -59,12 +59,12 @@ def test_job_seeker_registration_login_profile_application_and_status(
     test_db.commit()
     with test_db.cursor() as cursor:
         cursor.execute(
-            'SELECT id, status FROM applications WHERE job_id = %s AND jobseeker_id = %s',
+            'SELECT id, status FROM applications WHERE job_id = ? AND jobseeker_id = ?',
             (job_id, registered_id),
         )
         application = cursor.fetchone()
         assert application['status'] == 'Pending'
-        cursor.execute("UPDATE applications SET status = 'Shortlisted' WHERE id = %s", (application['id'],))
+        cursor.execute("UPDATE applications SET status = 'Shortlisted' WHERE id = ?", (application['id'],))
     test_db.commit()
     response = client.get('/jobseeker/applications')
     assert response.status_code == 200
@@ -88,11 +88,11 @@ def test_employer_registration_post_applicant_status_and_resume_access(
     assert response.status_code == 302
 
     with test_db.cursor() as cursor:
-        cursor.execute('SELECT id FROM users WHERE email = %s', (unique_email,))
+        cursor.execute('SELECT id FROM users WHERE email = ?', (unique_email,))
         employer_id = cursor.fetchone()['id']
-        cursor.execute('SELECT id FROM companies WHERE employer_id = %s', (employer_id,))
+        cursor.execute('SELECT id FROM companies WHERE employer_id = ?', (employer_id,))
         company_id = cursor.fetchone()['id']
-        cursor.execute('SELECT id FROM jobs WHERE company_id = %s AND job_title = %s',
+        cursor.execute('SELECT id FROM jobs WHERE company_id = ? AND job_title = ?',
                        (company_id, 'Phase One Employer Flow Role'))
         job_id = cursor.fetchone()['id']
 
@@ -103,8 +103,8 @@ def test_employer_registration_post_applicant_status_and_resume_access(
     with open(resume_path, 'wb') as resume:
         resume.write(b'%PDF-1.4\napplicant resume\n%%EOF')
     with test_db.cursor() as cursor:
-        cursor.execute('UPDATE jobseeker_profiles SET resume_path = %s WHERE user_id = %s', (resume_name, seeker_id))
-        cursor.execute("INSERT INTO applications (job_id, jobseeker_id, resume_path, status) VALUES (%s, %s, %s, 'Pending')",
+        cursor.execute('UPDATE jobseeker_profiles SET resume_path = ? WHERE user_id = ?', (resume_name, seeker_id))
+        cursor.execute("INSERT INTO applications (job_id, jobseeker_id, resume_path, status) VALUES (?, ?, ?, 'Pending')",
                        (job_id, seeker_id, resume_name))
         application_id = cursor.lastrowid
     test_db.commit()
@@ -122,14 +122,14 @@ def test_employer_registration_post_applicant_status_and_resume_access(
     assert b'%PDF-1.4' in download.data
 
 
-def test_admin_dashboard_user_toggle_and_job_delete(
+def test_admin_dashboard_user_suspend_and_records_are_preserved(
     client, test_db, unique_email, make_user, login, token_for
 ):
     admin_id = make_user(test_db, 'Phase One Admin', unique_email, 'admin')
     target_id = make_user(test_db, 'Managed Candidate', 'phase1-test-managed@example.test', 'job_seeker')
     employer_id = make_user(test_db, 'Managed Employer', 'phase1-test-admin-employer@example.test', 'employer')
     with test_db.cursor() as cursor:
-        cursor.execute('SELECT id FROM companies WHERE employer_id = %s', (employer_id,))
+        cursor.execute('SELECT id FROM companies WHERE employer_id = ?', (employer_id,))
         company_id = cursor.fetchone()['id']
     job_id = insert_job(test_db, company_id, 'Phase One Admin Delete Role')
 
@@ -143,7 +143,7 @@ def test_admin_dashboard_user_toggle_and_job_delete(
     response = client.post(f'/admin/user/{target_id}/toggle', data={'csrf_token': token})
     assert response.status_code == 302
     with test_db.cursor() as cursor:
-        cursor.execute('SELECT is_active FROM users WHERE id = %s', (target_id,))
+        cursor.execute('SELECT is_active FROM users WHERE id = ?', (target_id,))
         assert cursor.fetchone()['is_active'] == 0
     test_db.commit()
 
@@ -151,16 +151,19 @@ def test_admin_dashboard_user_toggle_and_job_delete(
     response = client.post(f'/admin/jobs/delete/{job_id}', data={'csrf_token': token})
     assert response.status_code == 302
     with test_db.cursor() as cursor:
-        cursor.execute('SELECT id FROM jobs WHERE id = %s', (job_id,))
-        assert cursor.fetchone() is None
-    test_db.commit()
+        cursor.execute('SELECT id, is_active FROM jobs WHERE id = ?', (job_id,))
+        job = cursor.fetchone()
+        assert job is not None
+        assert job['is_active'] == 1
 
     token = token_for(client, '/admin/users')
     response = client.post(f'/admin/user/{target_id}/delete', data={'csrf_token': token})
     assert response.status_code == 302
     with test_db.cursor() as cursor:
-        cursor.execute('SELECT id FROM users WHERE id = %s', (target_id,))
-        assert cursor.fetchone() is None
+        cursor.execute('SELECT id, is_active FROM users WHERE id = ?', (target_id,))
+        user = cursor.fetchone()
+        assert user is not None
+        assert user['is_active'] == 0
 
 
 def test_role_based_access_denial(client, test_db, make_user, login):

@@ -57,7 +57,7 @@
                             </thead>
                             <tbody>
                                 {% for app in applications %}
-                                    <tr>
+                                    <tr id="application-{{ app.id }}">
                                         <td>
                                             <a href="{{ url_for('job_details', job_id=app.job_id) }}" class="fw-bold text-decoration-none text-dark">
                                                 {{ app.job_title }}
@@ -99,10 +99,20 @@
                                                 {% endif %}
                                                 {{ app.status }}
                                             </span>
+                                            {% for interview in app.interviews %}
+                                                <div class="small mt-2 border rounded p-2 text-start">
+                                                    <strong><i class="bi bi-calendar-event me-1"></i>Interview {{ interview.interview_status }}</strong>
+                                                    <span class="d-block">{{ interview.interview_date.strftime('%b %d, %Y') }} · {{ interview.start_time.strftime('%H:%M') }}–{{ interview.end_time.strftime('%H:%M') }}</span>
+                                                    <span class="d-block text-muted">{{ interview.interview_mode }} · {% if interview.safe_meeting_url %}<a href="{{ interview.safe_meeting_url }}" target="_blank" rel="noopener noreferrer">Join interview</a>{% else %}{{ interview.meeting_details }}{% endif %}</span>
+                                                </div>
+                                            {% endfor %}
                                         </td>
                                         <td class="text-end">
                                             <a href="{{ url_for('job_details', job_id=app.job_id) }}" class="btn btn-sm btn-outline-custom">
                                                 Job Info
+                                            </a>
+                                            <a href="{{ url_for('jobseeker_application_timeline', application_type='internal', item_id=app.id) }}" class="btn btn-sm btn-outline-custom">
+                                                Timeline
                                             </a>
                                         </td>
                                     </tr>

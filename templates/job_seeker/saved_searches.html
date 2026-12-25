@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Saved Searches & Job Alerts{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h1 class="h3 fw-bold mb-1">Saved Searches & Job Alerts</h1><p class="text-muted mb-0">Save the criteria you care about. Matching listings appear in your notification center.</p></div>
+    <a class="btn btn-outline-primary" href="{{ url_for('jobseeker_notifications') }}"><i class="bi bi-inbox me-1"></i>Notifications{% if unread_job_alert_count %} <span class="badge bg-danger">{{ unread_job_alert_count }}</span>{% endif %}</a>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <section class="portal-card p-4">
+        <h2 class="h5 fw-bold">{{ 'Edit saved search' if editing else 'Create a saved search' }}</h2>
+        <p class="small text-muted">Keyword and skill fields accept comma separated terms. At least one criterion is required.</p>
+        <form method="post" action="{{ url_for('jobseeker_saved_searches') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="save">
+          {% if editing %}<input type="hidden" name="search_id" value="{{ editing.id }}">{% endif %}
+          <div class="mb-3"><label class="form-label" for="search-name">Search name</label><input id="search-name" class="form-control" name="name" maxlength="100" required value="{{ editing.name if editing else '' }}" placeholder="e.g. Remote Python roles"></div>
+          <div class="mb-3"><label class="form-label" for="search-keywords">Keywords</label><input id="search-keywords" class="form-control" name="keywords" maxlength="255" value="{{ editing.keywords if editing else '' }}" placeholder="Python, backend, platform"></div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6"><label class="form-label" for="search-location">Location</label><input id="search-location" class="form-control" name="location" maxlength="150" value="{{ editing.location if editing else '' }}" placeholder="Remote, Toronto"></div>
+            <div class="col-sm-6"><label class="form-label" for="search-type">Job type</label><select id="search-type" class="form-select" name="job_type"><option value="">Any type</option>{% for kind in job_types %}<option value="{{ kind }}" {% if editing and editing.job_type == kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></div>
+          </div>
+          <div class="mb-3"><label class="form-label" for="search-skills">Required or preferred skills</label><input id="search-skills" class="form-control" name="skills" maxlength="500" value="{{ editing.skills if editing else '' }}" placeholder="Python, SQL, Docker"></div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-7"><label class="form-label" for="search-experience">Experience level (optional)</label><input id="search-experience" class="form-control" name="experience_level" maxlength="100" value="{{ editing.experience_level if editing else '' }}" placeholder="Entry level, 3+ years"></div>
+            <div class="col-sm-5"><label class="form-label" for="search-frequency">Alert frequency</label><select id="search-frequency" class="form-select" name="frequency">{% for frequency in frequencies %}<option value="{{ frequency }}" {% if (editing and editing.frequency == frequency) or (not editing and frequency == 'daily') %}selected{% endif %}>{{ frequency|title }}</option>{% endfor %}</select></div>
+          </div>
+          <div class="d-flex gap-2"><button class="btn btn-primary-custom" type="submit">{{ 'Save changes' if editing else 'Save search' }}</button>{% if editing %}<a class="btn btn-outline-secondary" href="{{ url_for('jobseeker_saved_searches') }}">Cancel</a>{% endif %}</div>
+        </form>
+      </section>
+    </div>
+    <div class="col-lg-7">
+      <h2 class="h5 fw-bold mb-3">Your searches</h2>
+      {% if searches %}
+        <div class="d-grid gap-3">
+          {% for search in searches %}
+          <article class="portal-card p-3 p-md-4">
+            <div class="d-flex justify-content-between align-items-start gap-3">
+              <div class="min-w-0"><div class="d-flex flex-wrap align-items-center gap-2"><h3 class="h6 fw-bold mb-0">{{ search.name }}</h3><span class="badge {{ 'bg-success' if search.is_active else 'bg-secondary' }}">{{ 'Active' if search.is_active else 'Paused' }}</span><span class="badge bg-light text-dark border">{{ search.frequency|title }}</span></div>
+                <p class="small text-muted mt-2 mb-2">{% if search.keywords %}Keywords: {{ search.keywords }}{% endif %}{% if search.location %} · {{ search.location }}{% endif %}{% if search.job_type %} · {{ search.job_type }}{% endif %}{% if search.skills %} · Skills: {{ search.skills }}{% endif %}{% if search.experience_level %} · {{ search.experience_level }}{% endif %}</p>
+                <div class="small text-muted">Last checked: {{ search.last_processed_at or 'Not processed yet' }}</div>
+              </div>
+              <a class="btn btn-sm btn-outline-primary flex-shrink-0" href="{{ url_for('jobseeker_saved_searches', edit=search.id) }}">Edit</a>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="search_id" value="{{ search.id }}"><input type="hidden" name="action" value="{{ 'pause' if search.is_active else 'resume' }}"><button class="btn btn-sm btn-outline-secondary" type="submit">{{ 'Pause alerts' if search.is_active else 'Resume alerts' }}</button></form>
+              <form method="post" onsubmit="return confirm('Delete this saved search and its alert notifications?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="search_id" value="{{ search.id }}"><input type="hidden" name="action" value="delete"><button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="portal-card p-4 text-center"><i class="bi bi-search fs-2 text-primary"></i><h3 class="h6 fw-bold mt-2">No saved searches yet</h3><p class="text-muted small mb-0">Create a search to get notified about matching internal and cached external jobs.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,121 +1,25 @@
 {% extends 'base.html' %}
-{% block title %}Manage Users - Admin Control Panel{% endblock %}
-
+{% block title %}User Management - Admin{% endblock %}
 {% block content %}
 <div class="dashboard-layout">
-    <!-- Sidebar -->
-    <aside class="dashboard-sidebar">
-        <div class="sidebar-heading">Admin Management</div>
-        <nav class="nav flex-column">
-            <a class="sidebar-nav-link" href="{{ url_for('admin_dashboard') }}">
-                <i class="bi bi-speedometer2"></i> Portal Overview
-            </a>
-            <a class="sidebar-nav-link active" href="{{ url_for('admin_users') }}">
-                <i class="bi bi-people"></i> Manage Users
-            </a>
-            <a class="sidebar-nav-link" href="{{ url_for('admin_jobs') }}">
-                <i class="bi bi-briefcase"></i> Manage Jobs
-            </a>
-            <a class="sidebar-nav-link" href="{{ url_for('admin_applications') }}">
-                <i class="bi bi-journal-text"></i> All Applications
-            </a>
-            <hr class="my-3 text-muted">
-            <form method="POST" action="{{ url_for('logout') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
-            </form>
-        </nav>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="dashboard-content">
-        <div class="container-fluid p-0">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h3 class="fw-bold mb-1">Manage Platform Users</h3>
-                    <p class="text-muted small mb-0">Deactivate abusive accounts or permanently remove users from the platform.</p>
-                </div>
-                <div>
-                    <span class="badge bg-light text-dark border p-2">Total Accounts: <strong>{{ users|length }}</strong></span>
-                </div>
-            </div>
-
-            <div class="portal-card p-0 overflow-hidden">
-                <div class="table-responsive">
-                    <table class="table portal-table mb-0">
-                        <thead>
-                            <tr>
-                                <th>User ID</th>
-                                <th>Name & Email</th>
-                                <th>Assigned Role</th>
-                                <th>Account Status</th>
-                                <th>Registered Date</th>
-                                <th class="text-end">Administrative Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for u in users %}
-                                <tr>
-                                    <td>#{{ u.id }}</td>
-                                    <td>
-                                        <div class="fw-bold text-dark">{{ u.name }}</div>
-                                        <small class="text-muted">{{ u.email }}</small>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-light text-primary border">
-                                            {{ u.role | replace('_', ' ') | title }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        {% if u.is_active == 1 %}
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                                <i class="bi bi-check-circle"></i> Active
-                                            </span>
-                                        {% else %}
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
-                                                <i class="bi bi-slash-circle"></i> Deactivated
-                                            </span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <small class="text-muted">{{ u.created_at.strftime('%b %d, %Y') if u.created_at else 'N/A' }}</small>
-                                    </td>
-                                    <td class="text-end">
-                                        {% if u.id != session.get('user_id') %}
-                                            <div class="d-inline-flex gap-1">
-                                                <!-- Toggle Active State -->
-                                                <form method="POST" action="{{ url_for('admin_toggle_user', user_id=u.id) }}" class="d-inline">
-                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                                    {% if u.is_active == 1 %}
-                                                        <button type="submit" class="btn btn-sm btn-outline-warning" title="Deactivate User">
-                                                            <i class="bi bi-pause-circle"></i> Deactivate
-                                                        </button>
-                                                    {% else %}
-                                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Activate User">
-                                                            <i class="bi bi-play-circle"></i> Activate
-                                                        </button>
-                                                    {% endif %}
-                                                </form>
-
-                                                <!-- Delete User -->
-                                                <form method="POST" action="{{ url_for('admin_delete_user', user_id=u.id) }}" class="confirm-action d-inline" data-confirm="Are you sure you want to permanently delete this user account? All associated records will be removed.">
-                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete User">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        {% else %}
-                                            <span class="badge bg-light text-muted border">Current Admin</span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </main>
+  <aside class="dashboard-sidebar"><div class="sidebar-heading">Admin Control Center</div><nav class="nav flex-column">
+    <a class="sidebar-nav-link" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-speedometer2"></i> Overview</a><a class="sidebar-nav-link active" href="{{ url_for('admin_users') }}"><i class="bi bi-people"></i> Users</a><a class="sidebar-nav-link" href="{{ url_for('admin_jobs') }}"><i class="bi bi-briefcase"></i> Job moderation</a><a class="sidebar-nav-link" href="{{ url_for('admin_applications') }}"><i class="bi bi-journal-text"></i> Applications</a><a class="sidebar-nav-link" href="{{ url_for('admin_audit_logs') }}"><i class="bi bi-shield-check"></i> Audit log</a>
+    <hr class="my-3 text-muted"><form method="POST" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="sidebar-nav-link text-danger border-0 bg-transparent" type="submit"><i class="bi bi-box-arrow-right"></i> Sign Out</button></form>
+  </nav></aside>
+  <main class="dashboard-content"><div class="container-fluid p-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4"><div><h1 class="h3 fw-bold mb-1">User management</h1><p class="text-muted small mb-0">Search accounts, review activity, and suspend or reactivate access.</p></div><span class="badge bg-light text-dark border">{{ total }} accounts</span></div>
+    <section class="portal-card mb-4"><form method="get" action="{{ url_for('admin_users') }}" class="row g-2 align-items-end">
+      <div class="col-md-5"><label class="form-label small fw-semibold" for="user-search">Name or email</label><input class="form-control" id="user-search" name="q" value="{{ search }}" maxlength="100" placeholder="Search users"></div>
+      <div class="col-md-3"><label class="form-label small fw-semibold" for="user-role">Role</label><select class="form-select" id="user-role" name="role"><option value="">All roles</option>{% for value,label in [('job_seeker','Job seeker'),('employer','Employer'),('admin','Administrator')] %}<option value="{{ value }}" {% if selected_role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-md-2"><label class="form-label small fw-semibold" for="user-state">Account status</label><select class="form-select" id="user-state" name="state"><option value="">All</option><option value="active" {% if selected_state == 'active' %}selected{% endif %}>Active</option><option value="suspended" {% if selected_state == 'suspended' %}selected{% endif %}>Suspended</option></select></div>
+      <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary-custom flex-grow-1" type="submit">Filter</button><a class="btn btn-outline-custom" href="{{ url_for('admin_users') }}">Clear</a></div>
+    </form></section>
+    {% if users %}<div class="portal-card p-0 overflow-hidden"><div class="table-responsive"><table class="table portal-table align-middle mb-0"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Registered</th><th>Activity</th><th class="text-end">Action</th></tr></thead><tbody>
+      {% for user in users %}<tr><td><a class="fw-bold text-decoration-none" href="{{ url_for('admin_user_detail', user_id=user.id) }}">{{ user.name }}</a><small class="d-block text-muted">{{ user.email }} · #{{ user.id }}</small></td><td>{{ user.role|replace('_',' ')|title }}</td><td><span class="badge {{ 'bg-success' if user.is_active else 'bg-secondary' }}">{{ 'Active' if user.is_active else 'Suspended' }}</span></td><td>{{ user.created_at.strftime('%b %d, %Y') if user.created_at else 'N/A' }}</td><td class="small">{% if user.role == 'job_seeker' %}{{ user.application_count }} applications{% elif user.role == 'employer' %}{{ user.job_count }} jobs{% else %}Admin account{% endif %}</td><td class="text-end">
+        {% if user.id == session.get('user_id') %}<span class="small text-muted">Current admin</span>{% else %}<form method="post" action="{{ url_for('admin_toggle_user', user_id=user.id) }}" class="d-inline-flex align-items-center gap-2" onsubmit="return confirm('Change this account status? Suspending an account removes its access immediately.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input class="form-control form-control-sm" type="text" name="reason" maxlength="500" placeholder="Optional reason" aria-label="Optional admin reason"><button class="btn btn-sm {{ 'btn-outline-warning' if user.is_active else 'btn-outline-success' }}" type="submit">{{ 'Suspend' if user.is_active else 'Reactivate' }}</button></form>{% endif %}
+      </td></tr>{% endfor %}
+    </tbody></table></div></div>{% else %}<div class="portal-card text-center p-5"><i class="bi bi-people fs-1 text-primary"></i><h2 class="h5 mt-3">No users match these filters</h2><p class="text-muted mb-0">Try a different name, email, role, or account status.</p></div>{% endif %}
+    {% if pages > 1 %}<nav class="mt-4" aria-label="User pages"><ul class="pagination justify-content-center">{% if page > 1 %}<li class="page-item"><a class="page-link" href="{{ url_for('admin_users', q=search, role=selected_role, state=selected_state, page=page-1) }}">Previous</a></li>{% endif %}<li class="page-item disabled"><span class="page-link">Page {{ page }} of {{ pages }}</span></li>{% if page < pages %}<li class="page-item"><a class="page-link" href="{{ url_for('admin_users', q=search, role=selected_role, state=selected_state, page=page+1) }}">Next</a></li>{% endif %}</ul></nav>{% endif %}
+  </div></main>
 </div>
 {% endblock %}

@@ -56,10 +56,19 @@
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" aria-labelledby="userDropdown">
                                 <li><span class="dropdown-item-text text-muted small">Signed in as <strong>{{ session.get('role') | replace('_', ' ') | title }}</strong></span></li>
+                                <li><a class="dropdown-item" href="{{ url_for('account_settings') }}"><i class="bi bi-gear me-2"></i>Account Settings</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 {% if session.get('role') == 'job_seeker' %}
                                     <li><a class="dropdown-item" href="{{ url_for('jobseeker_profile') }}"><i class="bi bi-person me-2"></i>My Profile</a></li>
                                     <li><a class="dropdown-item" href="{{ url_for('jobseeker_ats_checker') }}"><i class="bi bi-file-earmark-bar-graph me-2"></i>ATS Resume Checker</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('jobseeker_resume_builder') }}"><i class="bi bi-file-earmark-person me-2"></i>Resume Builder</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('jobseeker_resume_optimizer') }}"><i class="bi bi-stars me-2"></i>Resume Optimizer</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('jobseeker_interview_prep') }}"><i class="bi bi-chat-square-text me-2"></i>Interview Prep</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('jobseeker_recommendations') }}"><i class="bi bi-compass me-2"></i>Recommended Jobs</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('jobseeker_application_tracker') }}"><i class="bi bi-kanban me-2"></i>Application Tracker</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('jobseeker_application_analytics') }}"><i class="bi bi-bar-chart-line me-2"></i>Application Analytics</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('jobseeker_saved_searches') }}"><i class="bi bi-bell me-2"></i>Saved Searches & Alerts</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('jobseeker_notifications') }}"><i class="bi bi-inbox me-2"></i>Notifications{% if unread_job_alert_count %} <span class="badge rounded-pill bg-danger ms-1">{{ unread_job_alert_count }}</span>{% endif %}</a></li>
                                     <li><a class="dropdown-item" href="{{ url_for('jobseeker_applications') }}"><i class="bi bi-file-earmark-check me-2"></i>My Applications</a></li>
                                 {% elif session.get('role') == 'employer' %}
                                     <li><a class="dropdown-item" href="{{ url_for('employer_profile') }}"><i class="bi bi-building me-2"></i>Company Profile</a></li>
@@ -69,6 +78,7 @@
                                     <li><a class="dropdown-item" href="{{ url_for('admin_users') }}"><i class="bi bi-people me-2"></i>Manage Users</a></li>
                                     <li><a class="dropdown-item" href="{{ url_for('admin_jobs') }}"><i class="bi bi-briefcase me-2"></i>Manage Jobs</a></li>
                                     <li><a class="dropdown-item" href="{{ url_for('admin_applications') }}"><i class="bi bi-journal-text me-2"></i>All Applications</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('admin_audit_logs') }}"><i class="bi bi-shield-check me-2"></i>Audit Log</a></li>
                                 {% endif %}
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
@@ -142,7 +152,7 @@
             </div>
             <hr class="my-3" style="border-color: var(--border-color);">
             <div class="small text-muted">
-                &copy; 2026 Smart Job Portal. Developed for Academic Final Year Project. Designed with Flask & MySQL.
+                &copy; 2026 Smart Job Portal. Developed for Academic Final Year Project. Designed with Flask & SQLite.
             </div>
         </div>
     </footer>
