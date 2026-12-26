@@ -137,11 +137,10 @@ smart_job_portal/
 ### 1. Clone the repository
 
 ```powershell
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/babu2004/RoleCraft_job_portal-.git
 cd smart_job_portal
 ```
 
-Replace `<YOUR_REPOSITORY_URL>` with your GitHub repository URL.
 
 ### 2. Create and activate a virtual environment
 
@@ -268,9 +267,5 @@ Tests are configured to use isolated temporary SQLite databases rather than the 
 | Port 5000 is already in use | Stop the other process using the port or configure the application to use another port. |
 | Job alerts are not processed | Run `python .\scripts\process_job_alerts.py` manually and verify it uses the expected database configuration. |
 
----
 
-## Documentation
-
-- [Detailed Windows Setup and Database Guide](README_SETUP.md)
 
