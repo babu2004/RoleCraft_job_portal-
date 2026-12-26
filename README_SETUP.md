@@ -2,6 +2,28 @@
 
 A Flask job portal using Python's built-in SQLite database. It includes seeker, employer, and admin workflows, external public job feeds, resume tools, application tracking, interviews, notifications, and analytics.
 
+## Windows PowerShell quick start
+
+Install Python 3.10 or newer and Git, then open PowerShell in a clean copy of this project. No MySQL server or `.env` file is needed for a local development install. The app creates `instance\smart_job_portal.sqlite3` when initialized.
+
+Run these commands from the project folder:
+
+    py -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r .\requirements.txt
+    python .\scripts\initialize_database.py
+    python .\create_admin.py
+    python .\app.py
+
+The administrator setup prompts for an account name, email, and password. Choose your own credentials; do not put them in source files. After setup, open http://127.0.0.1:5000 in a browser. Stop the development server with Ctrl+C.
+
+If PowerShell blocks the virtual-environment activation script, allow scripts only for the current PowerShell process and activate again:
+
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+    .\.venv\Scripts\Activate.ps1
+
+If `py` is not recognized, install Python with the Python Launcher enabled or use `python` in place of `py` for the virtual-environment command. If pip cannot reach the package index, check the laptop's internet or proxy settings and retry the install command. If port 5000 is already in use, stop the other local server before starting this app.
+
 ## Requirements
 
 - Python 3.10 or newer
